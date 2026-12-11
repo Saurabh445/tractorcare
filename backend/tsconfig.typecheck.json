@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "rootDir": ".."
+  },
+  "include": [
+    "src",
+    "test",
+    "vitest.config.ts",
+    "vitest.config.e2e.ts",
+    "prisma.config.ts",
+    "../database/seeds"
+  ]
+}

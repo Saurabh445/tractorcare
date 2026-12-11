@@ -1,0 +1,414 @@
+// Domain: identity. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum UserRole {
+  CUSTOMER
+  MECHANIC
+  ADMIN
+  SUPER_ADMIN
+
+  @@map("user_role")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("user_status")
+}
+
+enum MechanicApprovalStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+
+  @@map("mechanic_approval_status")
+}
+
+enum DocumentVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+
+  @@map("document_verification_status")
+}
+
+enum MechanicDocType {
+  IDENTITY
+  ADDRESS_PROOF
+  DRIVING_LICENSE
+  WORKSHOP_PROOF
+  SKILL_CERTIFICATE
+  OTHER
+
+  @@map("mechanic_doc_type")
+}
+
+enum PayoutAccountType {
+  UPI
+  BANK
+
+  @@map("payout_account_type")
+}
+
+enum OtpPurpose {
+  LOGIN
+  REGISTRATION
+
+  @@map("otp_purpose")
+}
+
+enum ConsentKind {
+  TERMS
+  PRIVACY
+
+  @@map("consent_kind")
+}
+
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  role              UserRole
+  phone             String?
+  email             String?
+  passwordHash      String?    @map("password_hash")
+  status            UserStatus @default(ACTIVE)
+  phoneVerifiedAt   DateTime?  @map("phone_verified_at") @db.Timestamptz(6)
+  lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  preferredLanguage String     @default("en") @map("preferred_language")
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  // back-relations
+  assignmentAssignedBy       BookingAssignment[]     @relation("AssignmentAssignedBy")
+  importRuns                 ImportRun[]             @relation("ImportRunActor")
+  filterEntriesVerified      FilterEntry[]           @relation("FilterEntryVerifier")
+  fluidGroupsVerified        FluidGroup[]            @relation("FluidGroupVerifier")
+  schedulesVerified          MaintenanceSchedule[]   @relation("MaintenanceScheduleVerifier")
+  hourReadings               TractorHourReading[]    @relation("HourReadingRecorder")
+  serviceRecords             TractorServiceRecord[]  @relation("ServiceRecordRecorder")
+  statusHistoryActor         JobStatusHistory[]      @relation("StatusHistoryActor")
+  fileUploadedBy             File[]                  @relation("FileUploadedBy")
+  authSessions               AuthSession[]
+  userAdminRoles             UserAdminRole[]
+  consents                   Consent[]
+  socialIdentities           SocialIdentity[]
+  customer                   Customer?
+  mechanic                   Mechanic?               @relation("MechanicAccount")
+  mechanicReviewedBy         Mechanic[]              @relation("MechanicReviewedBy")
+  mechanicDocumentReviewedBy MechanicDocument[]      @relation("MechanicDocumentReviewedBy")
+  invoiceVoidedBy            Invoice[]               @relation("InvoiceVoidedBy")
+  paymentRecordedBy          Payment[]               @relation("PaymentRecordedBy")
+  paymentConfirmedBy         Payment[]               @relation("PaymentConfirmedBy")
+  refundRequestedBy          Refund[]                @relation("RefundRequestedBy")
+  refundDecidedBy            Refund[]                @relation("RefundDecidedBy")
+  commissionRuleCreatedBy    CommissionRule[]        @relation("CommissionRuleCreatedBy")
+  settlementApprovedBy       Settlement[]            @relation("SettlementApprovedBy")
+  inventoryMovementActor     InventoryMovement[]     @relation("InventoryMovementActor")
+  purchaseRecordCreatedBy    PurchaseRecord[]        @relation("PurchaseRecordCreatedBy")
+  partsUsageAddedBy          PartsUsage[]            @relation("PartsUsageAddedBy")
+  quotationPreparedBy        Quotation[]             @relation("QuotationPreparedBy")
+  quotationDecidedBy         Quotation[]             @relation("QuotationDecidedBy")
+  complaintRaisedBy          Complaint[]             @relation("ComplaintRaisedBy")
+  complaintAssignedTo        Complaint[]             @relation("ComplaintAssignedTo")
+  complaintMessageAuthor     ComplaintMessage[]      @relation("ComplaintMessageAuthor")
+  platformSettingUpdatedBy   PlatformSetting[]       @relation("PlatformSettingUpdatedBy")
+  idempotencyKeies           IdempotencyKey[]
+  notifications              Notification[]
+  campaignsCreated           NotificationCampaign[]  @relation("CampaignCreatedBy")
+  campaignsUpdated           NotificationCampaign[]  @relation("CampaignUpdatedBy")
+  campaignsApproved          NotificationCampaign[]  @relation("CampaignApprovedBy")
+  campaignsCancelled         NotificationCampaign[]  @relation("CampaignCancelledBy")
+  suggestionsDecided         MaintenanceSuggestion[] @relation("SuggestionDecidedBy")
+  notificationPreference     NotificationPreference?
+  deviceTokens               DeviceToken[]
+  auditActor                 AuditLog[]              @relation("AuditActor")
+
+  @@index([role, status])
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "users_phone_trgm_idx")
+  @@map("users")
+}
+
+model AuthSession {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  deviceLabel      String?   @map("device_label")
+  userAgent        String?   @map("user_agent")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  lastUsedAt       DateTime? @map("last_used_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model OtpChallenge {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  phone       String
+  codeHash    String     @map("code_hash")
+  purpose     OtpPurpose
+  attempts    Int        @default(0)
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(6)
+  consumedAt  DateTime?  @map("consumed_at") @db.Timestamptz(6)
+  requestedIp String?    @map("requested_ip")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([phone, createdAt])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model AdminRole {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // back-relations
+  adminRolePermissions AdminRolePermission[]
+  userAdminRoles       UserAdminRole[]
+
+  @@map("admin_roles")
+}
+
+model AdminRolePermission {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  roleId        String   @map("role_id") @db.Uuid
+  permissionKey String   @map("permission_key")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  role AdminRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionKey])
+  @@map("admin_role_permissions")
+}
+
+model UserAdminRole {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role AdminRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, roleId])
+  @@index([roleId])
+  @@map("user_admin_roles")
+}
+
+/// A Google or Apple account linked to a user, so the person can sign in with it. The phone number stays the
+/// account's identity (mechanics and customers call each other), so a link is only made after the phone is confirmed.
+enum SocialProvider {
+  GOOGLE
+  APPLE
+
+  @@map("social_provider")
+}
+
+model SocialIdentity {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  provider   SocialProvider
+  /// The provider's stable account ID (the token's "sub"); never the email, which can change.
+  subject    String
+  email      String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt DateTime       @default(now()) @map("last_used_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, subject])
+  @@index([userId])
+  @@map("social_identities")
+}
+
+model Consent {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  kind       ConsentKind
+  version    String
+  acceptedAt DateTime    @default(now()) @map("accepted_at") @db.Timestamptz(6)
+  ip         String?
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, kind])
+  @@map("consents")
+}
+
+model Customer {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @unique @map("user_id") @db.Uuid
+  fullName    String    @map("full_name")
+  addressLine String?   @map("address_line")
+  villageTown String?   @map("village_town")
+  district    String?
+  state       String?
+  pincode     String?
+  lat         Float?
+  lng         Float?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  bookings          Booking[]
+  couponRedemptions CouponRedemption[]
+  reviews           Review[]
+  tractors          Tractor[]
+
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_full_name_trgm_idx")
+  @@map("customers")
+}
+
+model Mechanic {
+  id                    String                 @id @default(uuid(7)) @db.Uuid
+  userId                String                 @unique @map("user_id") @db.Uuid
+  fullName              String                 @map("full_name")
+  photoFileId           String?                @map("photo_file_id") @db.Uuid
+  addressLine           String?                @map("address_line")
+  villageTown           String?                @map("village_town")
+  district              String?
+  state                 String?
+  pincode               String?
+  baseLat               Float?                 @map("base_lat")
+  baseLng               Float?                 @map("base_lng")
+  experienceYears       Int?                   @map("experience_years")
+  workshopName          String?                @map("workshop_name")
+  workshopAddress       String?                @map("workshop_address")
+  approvalStatus        MechanicApprovalStatus @default(PENDING) @map("approval_status")
+  reviewedById          String?                @map("reviewed_by_id") @db.Uuid
+  reviewedAt            DateTime?              @map("reviewed_at") @db.Timestamptz(6)
+  rejectionReason       String?                @map("rejection_reason")
+  suspensionReason      String?                @map("suspension_reason")
+  isAvailable           Boolean                @default(false) @map("is_available")
+  availabilityUpdatedAt DateTime?              @map("availability_updated_at") @db.Timestamptz(6)
+  lastSeenAt            DateTime?              @map("last_seen_at") @db.Timestamptz(6)
+  ratingAvg             Decimal                @default(0) @map("rating_avg") @db.Decimal(7, 4)
+  ratingCount           Int                    @default(0) @map("rating_count")
+  jobsCompleted         Int                    @default(0) @map("jobs_completed")
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?              @map("deleted_at") @db.Timestamptz(6)
+
+  // relations
+  user       User  @relation("MechanicAccount", fields: [userId], references: [id], onDelete: Restrict)
+  photoFile  File? @relation("MechanicPhoto", fields: [photoFileId], references: [id], onDelete: Restrict)
+  reviewedBy User? @relation("MechanicReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  // back-relations
+  bookingCurrentMechanic Booking[]              @relation("BookingCurrentMechanic")
+  bookingAssignments     BookingAssignment[]
+  jobRecords             JobRecord[]
+  mechanicSkills         MechanicSkill[]
+  mechanicServiceAreas   MechanicServiceArea[]
+  mechanicDocuments      MechanicDocument[]
+  mechanicPayoutAccount  MechanicPayoutAccount?
+  commissionRules        CommissionRule[]
+  commissions            Commission[]
+  ledgerEntries          LedgerEntry[]
+  settlements            Settlement[]
+  reviews                Review[]
+
+  @@index([approvalStatus, isAvailable])
+  @@index([photoFileId])
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "mechanics_full_name_trgm_idx")
+  @@map("mechanics")
+}
+
+model MechanicSkill {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  mechanicId        String   @map("mechanic_id") @db.Uuid
+  serviceCategoryId String   @map("service_category_id") @db.Uuid
+  tractorBrandId    String?  @map("tractor_brand_id") @db.Uuid
+  yearsExperience   Int?     @map("years_experience")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  mechanic        Mechanic        @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  serviceCategory ServiceCategory @relation(fields: [serviceCategoryId], references: [id], onDelete: Restrict)
+  tractorBrand    TractorBrand?   @relation(fields: [tractorBrandId], references: [id], onDelete: Restrict)
+
+  @@unique([mechanicId, serviceCategoryId, tractorBrandId])
+  @@index([serviceCategoryId])
+  @@index([tractorBrandId])
+  @@map("mechanic_skills")
+}
+
+model MechanicServiceArea {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  mechanicId String   @map("mechanic_id") @db.Uuid
+  label      String
+  centerLat  Float    @map("center_lat")
+  centerLng  Float    @map("center_lng")
+  radiusKm   Float    @map("radius_km")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+
+  @@index([mechanicId])
+  @@map("mechanic_service_areas")
+}
+
+model MechanicDocument {
+  id                 String                     @id @default(uuid(7)) @db.Uuid
+  mechanicId         String                     @map("mechanic_id") @db.Uuid
+  docType            MechanicDocType            @map("doc_type")
+  fileId             String                     @map("file_id") @db.Uuid
+  idNumberLast4      String?                    @map("id_number_last4")
+  verificationStatus DocumentVerificationStatus @default(PENDING) @map("verification_status")
+  reviewedById       String?                    @map("reviewed_by_id") @db.Uuid
+  reviewedAt         DateTime?                  @map("reviewed_at") @db.Timestamptz(6)
+  rejectReason       String?                    @map("reject_reason")
+  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  mechanic   Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Cascade)
+  file       File     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  reviewedBy User?    @relation("MechanicDocumentReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([mechanicId, docType])
+  @@index([fileId])
+  @@map("mechanic_documents")
+}
+
+model MechanicPayoutAccount {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  mechanicId       String            @unique @map("mechanic_id") @db.Uuid
+  type             PayoutAccountType
+  encryptedDetails String            @map("encrypted_details")
+  verifiedAt       DateTime?         @map("verified_at") @db.Timestamptz(6)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Restrict)
+
+  @@map("mechanic_payout_accounts")
+}

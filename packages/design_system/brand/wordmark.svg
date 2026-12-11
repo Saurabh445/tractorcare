@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 252 56" role="img" aria-labelledby="t">
+  <title id="t">TractorCare</title>
+  <!-- TEMPORARY text-based logo. Colours match tokens.json (text #2A2F2C, primary #1F6B3A). textLength keeps the
+       width the same whichever font the viewer substitutes. Replace this file to rebrand: see docs/DESIGN_SYSTEM.md. -->
+  <text x="0" y="41" font-family="Inter, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif" font-size="40" font-weight="700"
+        textLength="252" lengthAdjust="spacingAndGlyphs"><tspan fill="#2A2F2C">Tractor</tspan><tspan fill="#1F6B3A">Care</tspan></text>
+</svg>

@@ -1,0 +1,42 @@
+# TractorCare — local development stack.
+#
+# Only PostgreSQL runs in Docker. The backend and admin run directly on the host
+# (hot reload, and the dev machine has limited RAM).
+#
+# Run from the project root so `.env` is picked up:
+#   npm run db:up            (wraps: docker compose --env-file .env -f infrastructure/docker/docker-compose.dev.yml up -d --wait)
+#
+# Ports: host 127.0.0.1:5433 -> container 5432.
+# The native Windows PostgreSQL service (another project) owns host port 5432 and is never touched.
+
+name: tractorcare
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: tractorcare-postgres
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:?set POSTGRES_TEST_DB in .env}
+    # Published on loopback only: nothing on the LAN can reach the database.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - tractorcare_pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    # Modest limits: the dev machine shares RAM with an emulator and browsers.
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=50"]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  tractorcare_pgdata:
+    name: tractorcare_pgdata

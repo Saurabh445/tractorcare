@@ -1,0 +1,115 @@
+// Domain: quotations. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum QuotationKind {
+  STANDARD
+  CUSTOM
+  ADDITIONAL_WORK
+
+  @@map("quotation_kind")
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+  EXPIRED
+  SUPERSEDED
+
+  @@map("quotation_status")
+}
+
+enum QuotationItemType {
+  SERVICE
+  LABOUR
+  PART
+  OTHER
+
+  @@map("quotation_item_type")
+}
+
+enum ItemSource {
+  PLATFORM
+  MECHANIC
+
+  @@map("item_source")
+}
+
+model Quotation {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  bookingId         String          @map("booking_id") @db.Uuid
+  kind              QuotationKind
+  status            QuotationStatus @default(DRAFT)
+  threadId          String          @map("thread_id") @db.Uuid
+  revisionNo        Int             @default(1) @map("revision_no")
+  parentId          String?         @map("parent_id") @db.Uuid
+  subtotal          Decimal         @default(0) @db.Decimal(12, 2)
+  discountTotal     Decimal         @default(0) @map("discount_total") @db.Decimal(12, 2)
+  taxTotal          Decimal         @default(0) @map("tax_total") @db.Decimal(12, 2)
+  grandTotal        Decimal         @default(0) @map("grand_total") @db.Decimal(12, 2)
+  validUntil        DateTime?       @map("valid_until") @db.Timestamptz(6)
+  preparedById      String?         @map("prepared_by_id") @db.Uuid
+  sentAt            DateTime?       @map("sent_at") @db.Timestamptz(6)
+  decidedAt         DateTime?       @map("decided_at") @db.Timestamptz(6)
+  decidedById       String?         @map("decided_by_id") @db.Uuid
+  decisionDevice    String?         @map("decision_device")
+  decisionIp        String?         @map("decision_ip")
+  /// Why the customer declined (or any note with the decision). Not part of the sealed content.
+  decisionNote      String?         @map("decision_note")
+  contentHash       String?         @map("content_hash")
+  emergencyOverride Boolean         @default(false) @map("emergency_override")
+  overrideReason    String?         @map("override_reason")
+  notes             String?
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  booking    Booking    @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  parent     Quotation? @relation("QuotationRevision", fields: [parentId], references: [id], onDelete: Restrict)
+  preparedBy User?      @relation("QuotationPreparedBy", fields: [preparedById], references: [id], onDelete: Restrict)
+  decidedBy  User?      @relation("QuotationDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  // back-relations
+  attachments    Attachment[]
+  revisions      Quotation[]     @relation("QuotationRevision")
+  quotationItems QuotationItem[]
+
+  @@unique([threadId, revisionNo])
+  @@index([bookingId, status])
+  @@index([parentId])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  quotationId String            @map("quotation_id") @db.Uuid
+  lineNo      Int               @map("line_no")
+  itemType    QuotationItemType @map("item_type")
+  serviceId   String?           @map("service_id") @db.Uuid
+  sparePartId String?           @map("spare_part_id") @db.Uuid
+  description String
+  quantity    Decimal           @default(1) @db.Decimal(12, 3)
+  unitPrice   Decimal           @map("unit_price") @db.Decimal(12, 2)
+  discount    Decimal           @default(0) @db.Decimal(12, 2)
+  taxRate     Decimal           @default(0) @map("tax_rate") @db.Decimal(7, 4)
+  taxAmount   Decimal           @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  lineTotal   Decimal           @map("line_total") @db.Decimal(12, 2)
+  source      ItemSource        @default(PLATFORM)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  quotation Quotation  @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  service   Service?   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  sparePart SparePart? @relation(fields: [sparePartId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  invoiceItems InvoiceItem[]
+  partsUsages  PartsUsage[]
+
+  @@unique([quotationId, lineNo])
+  @@index([serviceId])
+  @@index([sparePartId])
+  @@map("quotation_items")
+}

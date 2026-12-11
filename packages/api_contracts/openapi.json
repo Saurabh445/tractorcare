@@ -1,0 +1,6111 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "AuditController_list",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "description": "e.g. platform_setting, user, admin_role",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Exact action, e.g. settings.update",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive lower bound, ISO 8601",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive upper bound, ISO 8601",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Audit trail, newest first, filterable and paged",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/public/config": {
+      "get": {
+        "operationId": "SettingsController_publicConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfigDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Product name and sign-in mode, for the apps before login",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "SettingsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SettingDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All platform settings, with their type, limits and whether they are still stand-ins",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/admin/settings/{key}": {
+      "patch": {
+        "operationId": "SettingsController_update",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such editable setting"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change one setting. Saving marks it as decided (no longer provisional). Audited.",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "operationId": "AuthController_requestOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a one-time code to a phone (customer and mechanic apps)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "AuthController_verifyOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOtpResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check the code. Signs in an existing account, or asks the app to register a new one",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create the account after a verified code; records acceptance of the Terms and Privacy Policy",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/admin/login": {
+      "post": {
+        "operationId": "AuthController_adminLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Admin dashboard sign-in with email and password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Exchange a refresh token for a new access token and a new refresh token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End this device's session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "operationId": "AuthController_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End the sessions on every device",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in account, including an admin's permissions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the admin password; every other device is signed out",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/admin/permissions": {
+      "get": {
+        "operationId": "UsersController_permissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Every permission an admin role can grant",
+        "tags": [
+          "admin-access"
+        ]
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "operationId": "UsersController_listRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoleDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin roles with their permissions",
+        "tags": [
+          "admin-access"
+        ]
+      },
+      "post": {
+        "operationId": "UsersController_createRole",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ROLE_NAME_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an admin role",
+        "tags": [
+          "admin-access"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{id}": {
+      "patch": {
+        "operationId": "UsersController_updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a role or replace its permissions. Takes effect on the next request of each admin",
+        "tags": [
+          "admin-access"
+        ]
+      },
+      "delete": {
+        "operationId": "UsersController_removeRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "ROLE_IN_USE"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a role that no admin holds",
+        "tags": [
+          "admin-access"
+        ]
+      }
+    },
+    "/api/v1/admin/admins": {
+      "get": {
+        "operationId": "UsersController_listAdmins",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin accounts",
+        "tags": [
+          "admin-access"
+        ]
+      },
+      "post": {
+        "operationId": "UsersController_createAdmin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_TAKEN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an admin account with an initial password and roles",
+        "tags": [
+          "admin-access"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}": {
+      "get": {
+        "operationId": "UsersController_getAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One admin account",
+        "tags": [
+          "admin-access"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend or reactivate an admin, or replace their roles",
+        "tags": [
+          "admin-access"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/reset-password": {
+      "post": {
+        "operationId": "UsersController_resetPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetAdminPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a new password for an admin and sign them out everywhere",
+        "tags": [
+          "admin-access"
+        ]
+      }
+    },
+    "/api/v1/files/{id}": {
+      "get": {
+        "operationId": "FilesController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download a picture you are allowed to see (your own tractor photo, a catalogue picture, or a photo for a job you are on)",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "parameters": [
+          {
+            "name": "unreadOnly",
+            "required": false,
+            "in": "query",
+            "description": "Only the ones not yet read",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My notifications, newest first, with the unread count",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/me/notifications/read-all": {
+      "post": {
+        "operationId": "NotificationsController_readAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark all my notifications as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/me/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark one notification as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/catalogue/categories": {
+      "get": {
+        "operationId": "CatalogueController_categories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "[{ id, name, description, isActive }]"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Service categories",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/services": {
+      "get": {
+        "operationId": "CatalogueController_services",
+        "parameters": [
+          {
+            "name": "tractorId",
+            "required": false,
+            "in": "query",
+            "description": "Show prices for this tractor (must be the caller's own)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ServiceView[]: id, name, category, price (null when none applies), applicable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bookable services. Pass tractorId (customers) to see the price for that tractor.",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/tractor-brands": {
+      "get": {
+        "operationId": "CatalogueController_brands",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "[{ id, name, models: [{ id, name, horsepower, category }] }]"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tractor brands with their models",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/time-slots": {
+      "get": {
+        "operationId": "CatalogueController_slots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "[{ id, label, start, end }] (24-hour HH:MM)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Booking time slots",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/categories": {
+      "get": {
+        "operationId": "AdminCatalogueController_categories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All categories, including switched-off ones",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/services": {
+      "get": {
+        "operationId": "AdminCatalogueController_services",
+        "parameters": [
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "Include services switched off",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All services with every price row",
+        "tags": [
+          "admin-catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogueController_createService",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a service",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/services/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogueController_updateService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit or switch off a service",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/services/{id}/pricing": {
+      "post": {
+        "operationId": "AdminCatalogueController_createPricing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePricingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a price: general, for a horsepower range, or for one tractor model",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/pricing/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogueController_updatePricing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePricingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change or switch off a price (past bookings keep the price they were quoted)",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/tax-rates": {
+      "get": {
+        "operationId": "AdminCatalogueController_taxRates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tax rates",
+        "tags": [
+          "admin-catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogueController_createTaxRate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaxRateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a tax rate",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/tractor-brands": {
+      "post": {
+        "operationId": "AdminCatalogueController_createBrand",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a tractor brand",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/tractor-models": {
+      "post": {
+        "operationId": "AdminCatalogueController_createModel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTractorModelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a tractor model",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/time-slots": {
+      "get": {
+        "operationId": "AdminCatalogueController_slots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All time slots, including switched-off ones",
+        "tags": [
+          "admin-catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogueController_createSlot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTimeSlotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a time slot",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogue/time-slots/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogueController_updateSlot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimeSlotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit or switch off a time slot",
+        "tags": [
+          "admin-catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/tractor-models/{id}": {
+      "get": {
+        "operationId": "TractorCatalogueController_model",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One tractor model with its variants and each variant's specification (shown with a verified / not-verified flag)",
+        "tags": [
+          "tractor-catalogue"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/spec-fields": {
+      "get": {
+        "operationId": "AdminTractorsController_specFields",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The fields of a specification (label, group, unit, allowed range), for drawing the editor",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/tree": {
+      "get": {
+        "operationId": "AdminTractorsController_tree",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Every brand, model and variant, with whether a specification exists and is verified",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/variants/{id}": {
+      "get": {
+        "operationId": "AdminTractorsController_variant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One variant: its editable specification and the spare parts linked to it",
+        "tags": [
+          "admin-tractors"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminTractorsController_updateVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a variant or switch it off",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/brands/{id}": {
+      "patch": {
+        "operationId": "AdminTractorsController_brand",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBrandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a brand or switch it off",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/models/{id}": {
+      "patch": {
+        "operationId": "AdminTractorsController_updateModel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateModelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a model or switch it off",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/models/{id}/image": {
+      "put": {
+        "operationId": "AdminTractorsController_image",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The picture itself (JPEG, PNG or WebP, at most 6 MB)",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the catalogue picture of a model. Send the picture as the raw request body.",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/models/{id}/variants": {
+      "post": {
+        "operationId": "AdminTractorsController_createVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a variant to a model",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/variants/{id}/spec": {
+      "put": {
+        "operationId": "AdminTractorsController_spec",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Any of the specification fields (engineType, engineHp, gearbox, ...), plus extra rows, source, notes and isVerified. Send null to clear a value.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create or edit the specification of a variant. Set isVerified once the numbers are checked against the maker.",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/import": {
+      "post": {
+        "operationId": "AdminTractorsController_import",
+        "parameters": [
+          {
+            "name": "mode",
+            "required": false,
+            "in": "query",
+            "description": "missing (default): only add what is not there. refreshUnverified: also overwrite specifications nobody has verified.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "missing",
+                "refreshUnverified"
+              ]
+            }
+          },
+          {
+            "name": "dryRun",
+            "required": false,
+            "in": "query",
+            "description": "Check the file and report what would change, without saving anything",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A dataset: { version: 1, source, brands: [{ name, models: [{ name, horsepower, variants: [{ name, spec }] }] }] }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Load a tractor dataset. Never deletes; never touches a verified specification. Use dryRun=true first.",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/parts": {
+      "get": {
+        "operationId": "AdminTractorsController_parts",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name or part number contains",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Spare parts, with how many tractors each is linked to",
+        "tags": [
+          "admin-tractors"
+        ]
+      },
+      "post": {
+        "operationId": "AdminTractorsController_createPart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a spare part",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/parts/{id}": {
+      "patch": {
+        "operationId": "AdminTractorsController_updatePart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a spare part or switch it off",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/fitments": {
+      "post": {
+        "operationId": "AdminTractorsController_addFitment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record that a spare part fits a tractor model (all its variants) or one variant",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/admin/tractors/fitments/{id}": {
+      "delete": {
+        "operationId": "AdminTractorsController_removeFitment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a part-to-tractor link",
+        "tags": [
+          "admin-tractors"
+        ]
+      }
+    },
+    "/api/v1/customer/profile": {
+      "get": {
+        "operationId": "CustomerController_profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My customer profile",
+        "tags": [
+          "customer"
+        ]
+      },
+      "patch": {
+        "operationId": "CustomerController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update my profile",
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/tractors": {
+      "get": {
+        "operationId": "CustomerController_tractors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "TractorView[]"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My tractors",
+        "tags": [
+          "customer"
+        ]
+      },
+      "post": {
+        "operationId": "CustomerController_createTractor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TractorInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a tractor",
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/tractors/{id}": {
+      "get": {
+        "operationId": "CustomerController_tractor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of my tractors",
+        "tags": [
+          "customer"
+        ]
+      },
+      "patch": {
+        "operationId": "CustomerController_updateTractor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TractorInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit one of my tractors",
+        "tags": [
+          "customer"
+        ]
+      },
+      "delete": {
+        "operationId": "CustomerController_deleteTractor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a tractor (refused while it has a booking in progress)",
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/tractors/{id}/photo": {
+      "put": {
+        "operationId": "CustomerController_tractorPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The picture itself (JPEG, PNG or WebP, at most 6 MB)",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the photo of one of my tractors. Send the picture as the raw request body.",
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/mechanic/profile": {
+      "get": {
+        "operationId": "MechanicProfileController_profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My mechanic profile, approval status, skills and service area",
+        "tags": [
+          "mechanic"
+        ]
+      },
+      "patch": {
+        "operationId": "MechanicProfileController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMechanicProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update my profile",
+        "tags": [
+          "mechanic"
+        ]
+      }
+    },
+    "/api/v1/mechanic/skills": {
+      "put": {
+        "operationId": "MechanicProfileController_skills",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSkillsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the service categories I work on (replaces the previous list)",
+        "tags": [
+          "mechanic"
+        ]
+      }
+    },
+    "/api/v1/mechanic/service-area": {
+      "put": {
+        "operationId": "MechanicProfileController_area",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetServiceAreaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set where I work: a centre point and how far I will travel",
+        "tags": [
+          "mechanic"
+        ]
+      }
+    },
+    "/api/v1/mechanic/availability": {
+      "put": {
+        "operationId": "MechanicProfileController_availability",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Go on or off duty. Only approved mechanics with skills and an area can go on duty.",
+        "tags": [
+          "mechanic"
+        ]
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "operationId": "AdminPeopleController_customers",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name or phone contains",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "UNDER_REVIEW",
+                "APPROVED",
+                "REJECTED",
+                "SUSPENDED"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Customers, newest first, searchable by name or phone",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "operationId": "AdminPeopleController_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One customer with tractors and recent bookings",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}/suspend": {
+      "post": {
+        "operationId": "AdminPeopleController_suspendCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend a customer: they are signed out and cannot sign in",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}/reactivate": {
+      "post": {
+        "operationId": "AdminPeopleController_reactivateCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reactivate a suspended customer",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/mechanics": {
+      "get": {
+        "operationId": "AdminPeopleController_mechanics",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name or phone contains",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "UNDER_REVIEW",
+                "APPROVED",
+                "REJECTED",
+                "SUSPENDED"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mechanics, newest first; filter by approval status or search by name or phone",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/mechanics/{id}": {
+      "get": {
+        "operationId": "AdminPeopleController_mechanic",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One mechanic with skills, areas and documents",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/mechanics/{id}/approve": {
+      "post": {
+        "operationId": "AdminPeopleController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a pending mechanic",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/mechanics/{id}/reject": {
+      "post": {
+        "operationId": "AdminPeopleController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a pending mechanic (a reason is required)",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/mechanics/{id}/suspend": {
+      "post": {
+        "operationId": "AdminPeopleController_suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend an approved mechanic (a reason is required)",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/admin/mechanics/{id}/reinstate": {
+      "post": {
+        "operationId": "AdminPeopleController_reinstate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reinstate a suspended mechanic",
+        "tags": [
+          "admin-people"
+        ]
+      }
+    },
+    "/api/v1/bookings": {
+      "post": {
+        "operationId": "BookingsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Book standard services for one of my tractors. The price is fixed at this moment.",
+        "tags": [
+          "bookings"
+        ]
+      },
+      "get": {
+        "operationId": "BookingsController_list",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "active: not finished; history: completed or cancelled",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "history"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUESTED",
+                "UNDER_REVIEW",
+                "QUOTE_SENT",
+                "SEARCHING",
+                "UNASSIGNED",
+                "ASSIGNED",
+                "EN_ROUTE",
+                "ARRIVED",
+                "IN_PROGRESS",
+                "AWAITING_APPROVAL",
+                "COMPLETION_PENDING",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "requestKind",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind of request (admin)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SERVICING",
+                "REPAIR",
+                "SPARE_PARTS",
+                "LUBRICANTS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "needsMechanic",
+            "required": false,
+            "in": "query",
+            "description": "Admin: only bookings still waiting for a mechanic (new, searching or unassigned)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Booking number contains (admin)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ items: BookingSummary[], nextCursor }"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My bookings, newest first",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}": {
+      "get": {
+        "operationId": "BookingsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of my bookings: quote, mechanic, progress, invoice, payment and the completion code",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "BookingsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a booking before work has started",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/api/v1/mechanic/offers": {
+      "get": {
+        "operationId": "MechanicOffersController_inbox",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Job offers waiting for my answer",
+        "tags": [
+          "mechanic-offers"
+        ]
+      }
+    },
+    "/api/v1/mechanic/offers/{id}/accept": {
+      "post": {
+        "operationId": "MechanicOffersController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a job. The first mechanic to accept gets it; everyone else is told it is gone.",
+        "tags": [
+          "mechanic-offers"
+        ]
+      }
+    },
+    "/api/v1/mechanic/offers/{id}/reject": {
+      "post": {
+        "operationId": "MechanicOffersController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline a job",
+        "tags": [
+          "mechanic-offers"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings": {
+      "get": {
+        "operationId": "AdminBookingsController_list",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "active: not finished; history: completed or cancelled",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "history"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUESTED",
+                "UNDER_REVIEW",
+                "QUOTE_SENT",
+                "SEARCHING",
+                "UNASSIGNED",
+                "ASSIGNED",
+                "EN_ROUTE",
+                "ARRIVED",
+                "IN_PROGRESS",
+                "AWAITING_APPROVAL",
+                "COMPLETION_PENDING",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "requestKind",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind of request (admin)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SERVICING",
+                "REPAIR",
+                "SPARE_PARTS",
+                "LUBRICANTS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "needsMechanic",
+            "required": false,
+            "in": "query",
+            "description": "Admin: only bookings still waiting for a mechanic (new, searching or unassigned)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Booking number contains (admin)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All bookings, newest first; filter by status or search the booking number",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}": {
+      "get": {
+        "operationId": "AdminBookingsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Everything about one booking, including every offer and payment",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/assignable-mechanics": {
+      "get": {
+        "operationId": "AdminBookingsController_assignable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approved mechanics to choose from, with availability, distance to the job, skills, workload and any warnings",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/assign": {
+      "post": {
+        "operationId": "AdminBookingsController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignMechanicDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put a chosen mechanic on this booking, or replace the one it has. The mechanic is notified.",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/redispatch": {
+      "post": {
+        "operationId": "AdminBookingsController_redispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Offer the job to nearby mechanics again (only while automatic assignment is switched on)",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "AdminBookingsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a booking before work has started",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/pay/simulate": {
+      "post": {
+        "operationId": "PaymentActionsController_simulate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "SIMULATED online payment of my completed booking. No real money moves. Only when PAYMENTS_MODE=simulated.",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/cash-payment": {
+      "post": {
+        "operationId": "PaymentActionsController_recordCash",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record that I collected the invoice amount in cash. It counts once an admin confirms it.",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/mechanic/earnings": {
+      "get": {
+        "operationId": "MechanicEarningsController_earnings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My balance, recent ledger entries and settlements",
+        "tags": [
+          "mechanic-earnings"
+        ]
+      }
+    },
+    "/api/v1/admin/invoices": {
+      "get": {
+        "operationId": "AdminMoneyController_invoiceList",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Invoice or booking number contains",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invoices, newest first",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/invoices/{id}": {
+      "get": {
+        "operationId": "AdminMoneyController_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One invoice as issued, with its payments",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/payments": {
+      "get": {
+        "operationId": "AdminMoneyController_paymentList",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INITIATED",
+                "PENDING",
+                "RECORDED",
+                "SUCCEEDED",
+                "FAILED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Payments, newest first. Simulated ones are flagged isSimulated.",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/confirm": {
+      "post": {
+        "operationId": "AdminMoneyController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm that a mechanic really handed over cash",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/reject": {
+      "post": {
+        "operationId": "AdminMoneyController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a recorded cash payment that did not happen",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/ledger/balances": {
+      "get": {
+        "operationId": "AdminMoneyController_balances",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Per mechanic: what is owed overall and what is not yet settled",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/ledger": {
+      "get": {
+        "operationId": "AdminMoneyController_ledger",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mechanicId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ledger entries (append-only), newest first",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/settlements": {
+      "get": {
+        "operationId": "AdminMoneyController_settlementList",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "APPROVED",
+                "PAID",
+                "DISPUTED"
+              ]
+            }
+          },
+          {
+            "name": "mechanicId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Settlements, newest first",
+        "tags": [
+          "admin-money"
+        ]
+      },
+      "post": {
+        "operationId": "AdminMoneyController_createSettlement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSettlementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft a settlement for a mechanic from everything not yet settled",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/settlements/{id}": {
+      "get": {
+        "operationId": "AdminMoneyController_settlement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One settlement with its ledger entries",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/settlements/{id}/approve": {
+      "post": {
+        "operationId": "AdminMoneyController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a draft: locks in its ledger entries",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/admin/settlements/{id}/pay": {
+      "post": {
+        "operationId": "AdminMoneyController_pay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark an approved settlement paid, with the payout reference",
+        "tags": [
+          "admin-money"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs": {
+      "get": {
+        "operationId": "MechanicJobsController_list",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "active: not finished; history: completed or cancelled",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "history"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUESTED",
+                "UNDER_REVIEW",
+                "QUOTE_SENT",
+                "SEARCHING",
+                "UNASSIGNED",
+                "ASSIGNED",
+                "EN_ROUTE",
+                "ARRIVED",
+                "IN_PROGRESS",
+                "AWAITING_APPROVAL",
+                "COMPLETION_PENDING",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "requestKind",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind of request (admin)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SERVICING",
+                "REPAIR",
+                "SPARE_PARTS",
+                "LUBRICANTS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "needsMechanic",
+            "required": false,
+            "in": "query",
+            "description": "Admin: only bookings still waiting for a mechanic (new, searching or unassigned)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Booking number contains (admin)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My jobs. scope=active (default) or history.",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}": {
+      "get": {
+        "operationId": "MechanicJobsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of my jobs. The customer phone is included once the job is mine.",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/confirm": {
+      "post": {
+        "operationId": "MechanicJobsController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmVisitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "I have spoken to the customer and the visit is confirmed",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/en-route": {
+      "post": {
+        "operationId": "MechanicJobsController_enRoute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "I am on my way",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/arrived": {
+      "post": {
+        "operationId": "MechanicJobsController_arrived",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArrivedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "I have reached the tractor",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/start": {
+      "post": {
+        "operationId": "MechanicJobsController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start the work",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/parts": {
+      "post": {
+        "operationId": "MechanicJobsController_addPart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Propose a part that was not in the quote. The customer must approve it before it is billed.",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/work-done": {
+      "post": {
+        "operationId": "MechanicJobsController_workDone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkDoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The work is finished: describe it. The customer receives a completion code.",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/reissue-code": {
+      "post": {
+        "operationId": "MechanicJobsController_reissue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue the customer a new completion code",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/mechanic/jobs/{id}/complete": {
+      "post": {
+        "operationId": "MechanicJobsController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete the job with the code the customer read out. Issues the invoice.",
+        "tags": [
+          "mechanic-jobs"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/parts/{partId}/approve": {
+      "post": {
+        "operationId": "CustomerPartsController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve an extra part the mechanic proposed",
+        "tags": [
+          "customer-approvals"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/parts/{partId}/reject": {
+      "post": {
+        "operationId": "CustomerPartsController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline an extra part the mechanic proposed",
+        "tags": [
+          "customer-approvals"
+        ]
+      }
+    },
+    "/api/v1/admin/bookings/{id}/complete-override": {
+      "post": {
+        "operationId": "AdminJobsController_override",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideCompleteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete a finished job whose customer code cannot be used. Always audited.",
+        "tags": [
+          "admin-bookings"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "ReportsController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dashboard numbers: bookings by status, people, money, and what needs attention",
+        "tags": [
+          "admin-reports"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Process is alive"
+          }
+        },
+        "summary": "Liveness probe: the process is running",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All dependencies are up\n\nThe Health Check is successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "ok",
+                        "degraded"
+                      ],
+                      "example": "ok"
+                    },
+                    "error": {
+                      "example": {}
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is down\n\nThe Health Check is not successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "error",
+                        "shutting_down"
+                      ],
+                      "example": "error"
+                    },
+                    "error": {
+                      "example": {
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        },
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness probe: dependencies (database) are reachable",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Tractor Service Platform API",
+    "description": "REST API shared by the customer app, the mechanic app and the admin dashboard. Money values are decimal strings. Errors use application/problem+json. This document is generated from the code: see packages/api_contracts.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "AuditActorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "object",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role"
+        ]
+      },
+      "AuditLogEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string",
+            "description": "CUSTOMER, MECHANIC, ADMIN, SUPER_ADMIN or SYSTEM"
+          },
+          "actor": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditActorDto"
+              }
+            ]
+          },
+          "before": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "after": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "requestId": {
+            "type": "object",
+            "nullable": true
+          },
+          "ip": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "action",
+          "entityType",
+          "entityId",
+          "actorRole"
+        ]
+      },
+      "AuditLogPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditLogEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "object",
+            "nullable": true,
+            "description": "null on the last page"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PublicConfigDto": {
+        "type": "object",
+        "properties": {
+          "brandName": {
+            "type": "string",
+            "description": "Product name to show in the app"
+          },
+          "authMode": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "sms"
+            ]
+          },
+          "devMode": {
+            "type": "boolean",
+            "description": "true: sign-in uses a fixed development code. Show devNotice."
+          },
+          "paymentsMode": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "disabled"
+            ],
+            "description": "simulated: online payment is a simulation, no real money"
+          },
+          "devNotice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "brandName",
+          "authMode",
+          "devMode",
+          "paymentsMode"
+        ]
+      },
+      "SettingDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "brand.name"
+          },
+          "value": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "isSet": {
+            "type": "boolean",
+            "description": "false: nobody has decided this setting yet (value is null)"
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "isProvisional": {
+            "type": "boolean",
+            "description": "true while the value is only a stand-in awaiting a business decision"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "nullable": true,
+            "description": "null: not editable here"
+          },
+          "group": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "minLength": {
+            "type": "object",
+            "nullable": true
+          },
+          "maxLength": {
+            "type": "object",
+            "nullable": true
+          },
+          "min": {
+            "type": "object",
+            "nullable": true
+          },
+          "max": {
+            "type": "object",
+            "nullable": true
+          },
+          "allowed": {
+            "nullable": true,
+            "description": "When set, the only values this text setting accepts",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "updatedByEmail": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "key",
+          "isSet",
+          "isProvisional",
+          "group",
+          "label",
+          "editable"
+        ]
+      },
+      "UpdateSettingDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "description": "The new value. Its type and limits come from the setting's definition (see GET /admin/settings)."
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "RequestOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+910000000000",
+            "description": "International format (E.164). No country is assumed."
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "OtpRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "expiresInSeconds": {
+            "type": "number"
+          },
+          "resendAfterSeconds": {
+            "type": "number"
+          },
+          "devMode": {
+            "type": "boolean",
+            "description": "true when the server accepts a fixed development code instead of sending an SMS"
+          },
+          "devNotice": {
+            "type": "string",
+            "description": "Show this to the person whenever devMode is true"
+          }
+        },
+        "required": [
+          "expiresInSeconds",
+          "resendAfterSeconds",
+          "devMode"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+910000000000"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "The six-digit code"
+          },
+          "app": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "mechanic"
+            ],
+            "description": "Which app is signing in"
+          },
+          "deviceLabel": {
+            "type": "string",
+            "example": "Pixel 8",
+            "description": "Shown in the list of signed-in devices"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "app"
+        ]
+      },
+      "TokenPairDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque. Store securely; it is rotated on every refresh"
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiresInSeconds": {
+            "type": "number"
+          },
+          "refreshExpiresAt": {
+            "type": "string",
+            "description": "ISO 8601; the refresh token stops working after this unless it is used"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "tokenType",
+          "expiresInSeconds",
+          "refreshExpiresAt"
+        ]
+      },
+      "AuthUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "MECHANIC",
+              "ADMIN",
+              "SUPER_ADMIN"
+            ]
+          },
+          "phone": {
+            "type": "object",
+            "nullable": true
+          },
+          "email": {
+            "type": "object",
+            "nullable": true
+          },
+          "fullName": {
+            "type": "object",
+            "nullable": true,
+            "description": "Customers and mechanics only"
+          },
+          "mechanicApprovalStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "PENDING",
+              "UNDER_REVIEW",
+              "APPROVED",
+              "REJECTED",
+              "SUSPENDED"
+            ],
+            "description": "Mechanics only"
+          },
+          "permissions": {
+            "description": "Admin permission keys; empty for customers and mechanics",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "permissions"
+        ]
+      },
+      "VerifyOtpResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "AUTHENTICATED",
+              "REGISTRATION_REQUIRED"
+            ],
+            "description": "REGISTRATION_REQUIRED: the code was right but no account exists; call /auth/register next"
+          },
+          "tokens": {
+            "description": "When AUTHENTICATED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TokenPairDto"
+              }
+            ]
+          },
+          "user": {
+            "description": "When AUTHENTICATED",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthUserDto"
+              }
+            ]
+          },
+          "registrationToken": {
+            "type": "string",
+            "description": "When REGISTRATION_REQUIRED"
+          },
+          "registrationExpiresInSeconds": {
+            "type": "number",
+            "description": "When REGISTRATION_REQUIRED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "registrationToken": {
+            "type": "string",
+            "description": "The registrationToken returned by a successful code check for an unknown phone"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Ramesh Kumar"
+          },
+          "acceptTerms": {
+            "type": "boolean",
+            "description": "Must be true: the person accepted the Terms and the Privacy Policy"
+          },
+          "deviceLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "registrationToken",
+          "fullName",
+          "acceptTerms"
+        ]
+      },
+      "SessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "$ref": "#/components/schemas/TokenPairDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUserDto"
+          }
+        },
+        "required": [
+          "tokens",
+          "user"
+        ]
+      },
+      "AdminLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@example.com"
+          },
+          "password": {
+            "type": "string"
+          },
+          "deviceLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "PermissionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "settings.read"
+          },
+          "group": {
+            "type": "string",
+            "example": "Platform settings"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "group",
+          "description"
+        ]
+      },
+      "RoleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "isSystem": {
+            "type": "boolean",
+            "description": "System roles cannot be edited or deleted"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "adminCount": {
+            "type": "number",
+            "description": "How many admins hold this role"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isSystem",
+          "permissions",
+          "adminCount",
+          "updatedAt"
+        ]
+      },
+      "CreateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Support"
+          },
+          "description": {
+            "type": "string"
+          },
+          "permissions": {
+            "example": [
+              "settings.read"
+            ],
+            "description": "Keys from GET /admin/permissions",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "permissions"
+        ]
+      },
+      "UpdateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "permissions": {
+            "description": "Replaces the whole set of permissions",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RoleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AdminDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "SUPER_ADMIN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          },
+          "lastLoginAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "status",
+          "createdAt",
+          "roles"
+        ]
+      },
+      "CreateAdminDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ops@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "description": "Initial password. Share it out of band; the admin can change it after signing in."
+          },
+          "roleIds": {
+            "description": "Role ids that grant this admin their permissions",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "roleIds"
+        ]
+      },
+      "UpdateAdminDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ],
+            "description": "SUSPENDED also signs the admin out everywhere"
+          },
+          "roleIds": {
+            "description": "Replaces the whole set of roles",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ResetAdminPasswordDto": {
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "newPassword"
+        ]
+      },
+      "CreateServiceDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "estimatedDurationMin": {
+            "type": "number"
+          },
+          "allowsEmergency": {
+            "type": "boolean"
+          },
+          "taxRateId": {
+            "type": "string",
+            "description": "Tax charged on this service. Leave empty for none."
+          }
+        },
+        "required": [
+          "categoryId",
+          "name"
+        ]
+      },
+      "UpdateServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "estimatedDurationMin": {
+            "type": "number"
+          },
+          "allowsEmergency": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "taxRateId": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatePricingDto": {
+        "type": "object",
+        "properties": {
+          "tractorModelId": {
+            "type": "string",
+            "description": "Price for exactly this tractor model"
+          },
+          "hpMin": {
+            "type": "number",
+            "description": "Horsepower range start (inclusive)"
+          },
+          "hpMax": {
+            "type": "number",
+            "description": "Horsepower range end (inclusive)"
+          },
+          "basePrice": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          },
+          "labourCharge": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          },
+          "validFrom": {
+            "type": "string",
+            "description": "Defaults to now"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "basePrice",
+          "labourCharge"
+        ]
+      },
+      "UpdatePricingDto": {
+        "type": "object",
+        "properties": {
+          "basePrice": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          },
+          "labourCharge": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "basePrice",
+          "labourCharge"
+        ]
+      },
+      "CreateTaxRateDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "GST18"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "string",
+            "description": "Percent, 0-100, up to 4 decimals",
+            "example": "18"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "rate"
+        ]
+      },
+      "CreateBrandDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CreateTractorModelDto": {
+        "type": "object",
+        "properties": {
+          "brandId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "horsepower": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "brandId",
+          "name"
+        ]
+      },
+      "CreateTimeSlotDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "end": {
+            "type": "string",
+            "example": "11:00"
+          }
+        },
+        "required": [
+          "label",
+          "start",
+          "end"
+        ]
+      },
+      "UpdateTimeSlotDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateBrandDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateModelDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "horsepower": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateVariantDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "DI 4WD"
+          },
+          "driveType": {
+            "type": "string",
+            "example": "4WD"
+          },
+          "yearFrom": {
+            "type": "number"
+          },
+          "yearTo": {
+            "type": "number",
+            "description": "Last year it was made; leave empty if still in production"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateVariantDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "driveType": {
+            "type": "string"
+          },
+          "yearFrom": {
+            "type": "number"
+          },
+          "yearTo": {
+            "type": "number"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreatePartDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "partNumber": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string",
+            "description": "Created if it does not exist yet, e.g. \"Filters\" or \"Engine oil\""
+          },
+          "unit": {
+            "type": "string",
+            "example": "pcs"
+          },
+          "referencePrice": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdatePartDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "partNumber": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "referencePrice": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FitmentDto": {
+        "type": "object",
+        "properties": {
+          "sparePartId": {
+            "type": "string"
+          },
+          "tractorModelId": {
+            "type": "string",
+            "description": "Fits every variant of this model. Give this or tractorVariantId."
+          },
+          "tractorVariantId": {
+            "type": "string",
+            "description": "Fits only this variant. Give this or tractorModelId."
+          },
+          "position": {
+            "type": "string",
+            "example": "front brake"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sparePartId"
+        ]
+      },
+      "UpdateCustomerProfileDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "addressLine": {
+            "type": "string"
+          },
+          "villageTown": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "pincode": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        }
+      },
+      "TractorInputDto": {
+        "type": "object",
+        "properties": {
+          "tractorModelId": {
+            "type": "string",
+            "description": "A model from the catalogue. Otherwise give brandOther and modelOther."
+          },
+          "tractorVariantId": {
+            "type": "string",
+            "description": "A variant of that model (for example 2WD or 4WD). Must belong to the chosen model."
+          },
+          "brandOther": {
+            "type": "string"
+          },
+          "modelOther": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "example": "RJ14 AB 1234"
+          },
+          "manufacturingYear": {
+            "type": "number"
+          },
+          "purchaseYear": {
+            "type": "number",
+            "description": "The year it was bought. Its age is worked out from this."
+          },
+          "engineHours": {
+            "type": "number",
+            "description": "Hours on the meter"
+          },
+          "locationLabel": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        }
+      },
+      "UpdateMechanicProfileDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "addressLine": {
+            "type": "string"
+          },
+          "villageTown": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "pincode": {
+            "type": "string"
+          },
+          "experienceYears": {
+            "type": "number"
+          },
+          "workshopName": {
+            "type": "string"
+          },
+          "workshopAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "SetSkillsDto": {
+        "type": "object",
+        "properties": {
+          "categoryIds": {
+            "description": "Service categories this mechanic works on (all tractor brands)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "categoryIds"
+        ]
+      },
+      "SetServiceAreaDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Around Sikar"
+          },
+          "centerLat": {
+            "type": "number"
+          },
+          "centerLng": {
+            "type": "number"
+          },
+          "radiusKm": {
+            "type": "number",
+            "description": "How far the mechanic will travel from the centre"
+          }
+        },
+        "required": [
+          "label",
+          "centerLat",
+          "centerLng",
+          "radiusKm"
+        ]
+      },
+      "SetAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "isAvailable": {
+            "type": "boolean",
+            "description": "true: receive job offers"
+          }
+        },
+        "required": [
+          "isAvailable"
+        ]
+      },
+      "ReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Shown to the person and kept in the audit trail"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CreateBookingDto": {
+        "type": "object",
+        "properties": {
+          "tractorId": {
+            "type": "string"
+          },
+          "requestKind": {
+            "type": "string",
+            "enum": [
+              "SERVICING",
+              "REPAIR",
+              "SPARE_PARTS",
+              "LUBRICANTS",
+              "OTHER"
+            ],
+            "default": "SERVICING",
+            "description": "What the customer needs. Spare parts, lubricants and other can only be direct requests."
+          },
+          "serviceIds": {
+            "description": "Priced services to book together. Leave empty to raise a direct request and describe the need in customerNotes.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customerNotes": {
+            "type": "string",
+            "description": "What the customer needs or what is wrong with the tractor. Required for a direct request."
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-15",
+            "description": "Calendar date of the visit, in the business time zone"
+          },
+          "timeSlotId": {
+            "type": "string"
+          },
+          "serviceAddress": {
+            "type": "string",
+            "example": "Near the water tank, Ward 4, Sikar"
+          },
+          "serviceLat": {
+            "type": "number",
+            "description": "Where the tractor is. Without it the tractor or profile location is used; with none, an admin assigns the mechanic."
+          },
+          "serviceLng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "tractorId",
+          "date",
+          "timeSlotId",
+          "serviceAddress"
+        ]
+      },
+      "CancelBookingDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "RejectOfferDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "AssignMechanicDto": {
+        "type": "object",
+        "properties": {
+          "mechanicId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mechanicId"
+        ]
+      },
+      "RejectPaymentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CreateSettlementDto": {
+        "type": "object",
+        "properties": {
+          "mechanicId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mechanicId"
+        ]
+      },
+      "PayoutDto": {
+        "type": "object",
+        "properties": {
+          "payoutReference": {
+            "type": "string",
+            "description": "Bank/UPI reference of the payout, for the records"
+          }
+        },
+        "required": [
+          "payoutReference"
+        ]
+      },
+      "ConfirmVisitDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Anything agreed with the customer, e.g. a new arrival time or where to meet"
+          }
+        }
+      },
+      "ArrivedDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "Where the mechanic is on arrival (recorded as evidence)"
+          },
+          "lng": {
+            "type": "number"
+          }
+        }
+      },
+      "AddPartDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Oil filter"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 2,
+            "description": "How many (up to 3 decimals, e.g. litres)"
+          },
+          "unitPrice": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Rupees as text, at most 2 decimals"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPrice"
+        ]
+      },
+      "WorkDoneDto": {
+        "type": "object",
+        "properties": {
+          "workSummary": {
+            "type": "string",
+            "description": "What was done, in a few words. Shown to the customer."
+          },
+          "engineHours": {
+            "type": "number",
+            "description": "Hours on the tractor meter now"
+          }
+        },
+        "required": [
+          "workSummary"
+        ]
+      },
+      "CompleteJobDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "The code shown in the customer app"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "OverrideCompleteDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the customer code could not be used. Kept in the audit trail."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "TerminusHealthIndicatorResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "degraded",
+              "down"
+            ],
+            "description": "The status of this health indicator"
+          },
+          "responseTime": {
+            "type": "number",
+            "description": "Time the health indicator took to respond, in ms"
+          },
+          "cachedResponse": {
+            "type": "boolean",
+            "description": "Whether this result was served from the cache"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TerminusHealthCheckResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "error",
+              "ok",
+              "degraded",
+              "shutting_down"
+            ],
+            "example": "ok"
+          },
+          "info": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            },
+            "nullable": true
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {},
+            "nullable": true
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            }
+          }
+        },
+        "required": [
+          "status",
+          "details"
+        ]
+      }
+    }
+  }
+}

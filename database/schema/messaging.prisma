@@ -1,0 +1,195 @@
+// Domain: messaging (smart recommendations, admin-written notifications, maintenance suggestions, preferences).
+// See docs/RECOMMENDATIONS_AND_MESSAGING.md. A campaign is what an admin writes; every message a person receives is still a
+// row in `notifications` (system.prisma), which records delivery, reading and the action the person took.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+/// What a message is about. Customers filter their inbox by it; BOOKING is every automatic booking update.
+enum MessageCategory {
+  BOOKING
+  MAINTENANCE
+  ENGINE_OIL
+  SPARE_PARTS
+  SEASONAL
+  SERVICE
+  OFFER
+  ANNOUNCEMENT
+  SERVICE_CAMP
+  URGENT
+
+  @@map("message_category")
+}
+
+enum MessagePriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+
+  @@map("message_priority")
+}
+
+/// CUSTOM: an announcement typed by an admin (sent at once by anyone allowed to send). RECOMMENDATION: advice about a
+/// tractor (maintenance, oil, parts), which an admin holding `notifications.approve` must approve before it goes out.
+enum CampaignKind {
+  CUSTOM
+  RECOMMENDATION
+
+  @@map("campaign_kind")
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  SENT
+  CANCELLED
+
+  @@map("campaign_status")
+}
+
+/// Where a recommendation's advice comes from, shown to the customer. VERIFIED_TECHNICAL only when the interval or part
+/// was checked against the manufacturer (verification_status VERIFIED); SUPPLIED_DATA for the imported, unverified lists;
+/// MANUAL for advice an admin wrote.
+enum RecommendationBasis {
+  VERIFIED_TECHNICAL
+  SUPPLIED_DATA
+  MANUAL
+
+  @@map("recommendation_basis")
+}
+
+/// The button on a message. The apps decide what each opens; `action_data` carries what they need (a request kind, a task).
+enum MessageAction {
+  NONE
+  BOOK_SERVICE
+  VIEW_PARTS
+  EXPLORE_OIL
+  VIEW_DETAILS
+  VIEW_TRACTOR
+
+  @@map("message_action")
+}
+
+enum SuggestionStatus {
+  PENDING
+  SENT
+  DISMISSED
+  OUTDATED
+
+  @@map("suggestion_status")
+}
+
+model NotificationCampaign {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  kind          CampaignKind
+  category      MessageCategory
+  priority      MessagePriority     @default(NORMAL)
+  title         String
+  body          String
+  imageFileId   String?             @map("image_file_id") @db.Uuid
+  action        MessageAction       @default(NONE)
+  actionLabel   String?             @map("action_label")
+  /// { requestKind?, task? }: what the button opens.
+  actionData    Json?               @map("action_data")
+  basis         RecommendationBasis @default(MANUAL)
+  /// Offers and other marketing: a customer who switched promotions off does not receive it.
+  isPromotional Boolean             @default(false) @map("is_promotional")
+
+  /// Who it is for: { allCustomers?, customerIds?, tractorIds?, brandIds?, modelIds?, variantIds?, hpMin?, hpMax?, yearFrom?, yearTo? }.
+  audience        Json
+  /// A product recommendation: only tractors this part is listed for receive it (incompatible models are left out).
+  sparePartId     String?          @map("spare_part_id") @db.Uuid
+  /// A maintenance recommendation: only tractors that have a rule for this job, and with `only_when_due` only those it is due on.
+  maintenanceTask MaintenanceTask? @map("maintenance_task")
+  onlyWhenDue     Boolean          @default(false) @map("only_when_due")
+
+  status          CampaignStatus @default(DRAFT)
+  /// When to send (null = at once when approved or sent).
+  scheduledFor    DateTime?      @map("scheduled_for") @db.Timestamptz(6)
+  /// Recurring: send again every N days until `repeat_until` (or until cancelled).
+  repeatEveryDays Int?           @map("repeat_every_days")
+  repeatUntil     DateTime?      @map("repeat_until") @db.Timestamptz(6)
+  nextRunAt       DateTime?      @map("next_run_at") @db.Timestamptz(6)
+  runCount        Int            @default(0) @map("run_count")
+  lastSentAt      DateTime?      @map("last_sent_at") @db.Timestamptz(6)
+  /// What the last run did: { targeted, sent, duplicates, optedOut, incompatible, notDue }.
+  lastRunSummary  Json?          @map("last_run_summary")
+
+  createdById   String    @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(6)
+  approvedById  String?   @map("approved_by_id") @db.Uuid
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(6)
+  cancelledById String?   @map("cancelled_by_id") @db.Uuid
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason  String?   @map("cancel_reason")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  imageFile   File?      @relation("CampaignImage", fields: [imageFileId], references: [id], onDelete: SetNull)
+  sparePart   SparePart? @relation(fields: [sparePartId], references: [id], onDelete: SetNull)
+  createdBy   User       @relation("CampaignCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?      @relation("CampaignUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  approvedBy  User?      @relation("CampaignApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  cancelledBy User?      @relation("CampaignCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+
+  notifications Notification[]
+
+  @@index([status, nextRunAt])
+  @@index([imageFileId])
+  @@index([sparePartId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([approvedById])
+  @@index([cancelledById])
+  @@map("notification_campaigns")
+}
+
+/// A routine job that has fallen due on one tractor, found by the maintenance scan from the tractor's own reminder rules.
+/// An admin sends it to the customer or dismisses it. One row per (tractor, job, due point): the same due point is never
+/// suggested twice, and once the job is done (or no longer due) the row becomes OUTDATED.
+model MaintenanceSuggestion {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  tractorId      String              @map("tractor_id") @db.Uuid
+  task           MaintenanceTask
+  /// "h1250" (due at 1250 engine hours) or "d2027-03-01" (due on a date): what makes this due point unique.
+  dueKey         String              @map("due_key")
+  /// DUE or OVERDUE when found.
+  dueStatus      String              @map("due_status")
+  dueAtHours     Decimal?            @map("due_at_hours") @db.Decimal(9, 1)
+  dueOn          DateTime?           @map("due_on") @db.Date
+  basis          RecommendationBasis
+  /// Where the interval came from ("Oil and coolant chart, model group ...").
+  ruleSource     String              @map("rule_source")
+  title          String
+  body           String
+  status         SuggestionStatus    @default(PENDING)
+  decidedById    String?             @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?           @map("decided_at") @db.Timestamptz(6)
+  outdatedReason String?             @map("outdated_reason")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tractor   Tractor @relation(fields: [tractorId], references: [id], onDelete: Cascade)
+  decidedBy User?   @relation("SuggestionDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  notifications Notification[]
+
+  @@unique([tractorId, task, dueKey])
+  @@index([status, createdAt])
+  @@index([decidedById])
+  @@map("maintenance_suggestions")
+}
+
+/// What a person chose to receive. Booking updates cannot be switched off (they are about the person's own job).
+/// No row = the defaults (everything on).
+model NotificationPreference {
+  userId      String   @id @map("user_id") @db.Uuid
+  promotional Boolean  @default(true)
+  maintenance Boolean  @default(true)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}

@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "source": "Manufacturers' official websites, read on the date given for each entry. Only figures the page itself states are recorded; anything it does not state is left blank.",
+  "brands": [
+    {
+      "name": "Mahindra",
+      "models": [
+        {
+          "name": "575 DI XP Plus",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "verified": true,
+              "sourceUrl": "https://www.mahindratractor.com/tractors/mahindra-575-di-xp-plus",
+              "checkedOn": "2026-12-09",
+              "spec": {
+                "cylinders": 4,
+                "ratedRpm": 2000,
+                "maxTorqueNm": 207,
+                "transmissionType": "Partial Constant Mesh",
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "clutch": "Single / Dual",
+                "brakes": "OIB",
+                "steering": "Dual Acting Power steering / Manual Steering (Optional)",
+                "liftCapacityKg": 1500,
+                "ptoType": "540/4SPTO",
+                "rearTyre": "14.9 x 28 (378.46 mm x 711.2 mm)",
+                "extra": [
+                  { "group": "Engine", "label": "Engine power (published as a range)", "value": "26.5 kW to 37.3 kW (36 to 50 HP)" }
+                ],
+                "source": "Mahindra Tractors official product page",
+                "notes": "Engine power is published only as a range on this page, so no single figure is recorded. The page's FAQ gives 35 kW (46.9 HP) for this model and its overview gives PTO power 31.2 kW (42 HP); neither is in the specification table, so neither is recorded. The page says its specifications are based on the latest product information available at the time of release."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Swaraj",
+      "models": [
+        {
+          "name": "744 FE",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "verified": true,
+              "sourceUrl": "https://www.swarajtractors.com/swaraj-744-fe-tractor",
+              "checkedOn": "2026-12-09",
+              "spec": {
+                "cylinders": 3,
+                "displacementCc": 3307,
+                "ratedRpm": 2000,
+                "fuelTankLitres": 62,
+                "airFilter": "3 Stage wet Air Cleaner",
+                "transmissionType": "Sliding Mesh/PCM",
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "clutch": "Standard Single Clutch / Optional Dual Clutch (Independent PTO)",
+                "brakes": "Oil immersed brakes",
+                "steering": "Mechanical Steering / Optional Power Steering",
+                "liftCapacityKg": 2000,
+                "ptoType": "540 r/min / Optional 540/540, with 4 multi-speed forward and 1 reverse speed",
+                "frontTyre": "6.00 x 16 or 7.50 x 16",
+                "rearTyre": "13.6 x 28 or 14.9 x 28",
+                "batteryCapacityAh": 80,
+                "weightKg": 2060,
+                "wheelbaseMm": 2095,
+                "groundClearanceMm": 435,
+                "extra": [
+                  { "group": "Engine", "label": "Engine power (published as a range)", "value": "33.56 kW to 37.28 kW (46 to 50 HP)" },
+                  { "group": "Transmission", "label": "Optional gear configurations", "value": "8 forward + 2 reverse with side shift levers; 12 forward + 3 reverse with side shift levers" },
+                  { "group": "Other hardware", "label": "Length x width x height", "value": "3455 mm x 1830 mm x 2250 mm" },
+                  { "group": "Other hardware", "label": "Wheel track front / rear", "value": "1350 mm / 1420 mm" },
+                  { "group": "Engine", "label": "Service interval", "value": "400 h" }
+                ],
+                "source": "Swaraj Tractors official product page",
+                "notes": "Engine power is published only as a range, so no single figure is recorded. Maximum torque, cooling and PTO power are not stated on the page. Figures are as printed on the page: standard gearbox is 8 forward + 2 reverse with centre shift."
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "verified": true,
+              "sourceUrl": "https://www.swarajtractors.com/swaraj-744-fe-4wd-tractor",
+              "checkedOn": "2026-12-09",
+              "spec": {
+                "cylinders": 3,
+                "displacementCc": 3307,
+                "ratedRpm": 2000,
+                "fuelTankLitres": 62,
+                "airFilter": "3 Stage wet Air Cleaner",
+                "transmissionType": "Sliding Mesh / PCM",
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "clutch": "Standard Double clutch (Independent PTO)",
+                "brakes": "Oil immersed brakes",
+                "steering": "Power Steering",
+                "liftCapacityKg": 2000,
+                "ptoType": "540/540, with 4 multi-speed forward and 1 reverse speed",
+                "frontTyre": "8.00 x 18 or 9.50 x 20",
+                "rearTyre": "13.6 x 28 or 14.9 x 28",
+                "batteryCapacityAh": 80,
+                "weightKg": 2060,
+                "wheelbaseMm": 2135,
+                "groundClearanceMm": 435,
+                "extra": [
+                  { "group": "Engine", "label": "Engine power (published as a range)", "value": "33.56 kW to 37.28 kW (46 to 50 HP)" },
+                  { "group": "Transmission", "label": "Optional gear configurations", "value": "8 forward + 2 reverse with side shift levers; 12 forward + 3 reverse with side shift levers" },
+                  { "group": "Other hardware", "label": "Length x width x height", "value": "3545 mm x 1810 mm x 2250 mm" },
+                  { "group": "Other hardware", "label": "Wheel track front / rear", "value": "1350 mm / 1420 mm" },
+                  { "group": "Engine", "label": "Service interval", "value": "400 h" }
+                ],
+                "source": "Swaraj Tractors official product page",
+                "notes": "Engine power is published only as a range, so no single figure is recorded. Maximum torque, cooling and PTO power are not stated on the page. The page's tyre headings say \"2WD\" even though this is the 4WD page, and its feature text mentions 12+3 gears although its table gives 8 forward + 2 reverse as standard with 12+3 optional; the table is followed here. The page gives the same weight as the 2WD page (2060 kg). Tyre sizes are recorded in inches only because the page's millimetre figure for the 14.9 x 28 tyre differs from the 2WD page."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sonalika",
+      "models": [
+        {
+          "name": "DI 745 III",
+          "variants": [
+            {
+              "name": "Standard",
+              "verified": true,
+              "sourceUrl": "https://www.sonalika.com/tractor/di-745-iii.html",
+              "checkedOn": "2026-12-09",
+              "spec": {
+                "cylinders": 3,
+                "displacementCc": 3065,
+                "ratedRpm": 1900,
+                "maxTorqueNm": 210,
+                "fuelTankLitres": 55,
+                "airFilter": "Oil Bath with Pre Cleaner",
+                "transmissionType": "Constant Mesh",
+                "gearbox": "8F+2R, 16F+4R (two options)",
+                "clutch": "Dual",
+                "brakes": "OIB",
+                "steering": "Power Steering",
+                "liftCapacityKg": 2000,
+                "ptoType": "540/ RPTO*",
+                "frontTyre": "6.0 - 16, 7.50 - 16",
+                "rearTyre": "14.9x28",
+                "source": "Sonalika Tractors official product page (listed as DI 745 III Sikander DLX)",
+                "notes": "The page is headed \"Sonalika DI 745 III Sikander DLX\". Engine power is not in its specification table (the HP Category row is blank; the page title says both 45 HP and 50 HP), so none is recorded. Where the page contradicts itself the specification table is followed: its variant list shows Single, Dual and Independent clutches, its feature text describes a dry-type air cleaner, and its PTO entry has an asterisk with no explanation. Drive type, weight, wheelbase, ground clearance and battery are not stated."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Eicher",
+      "models": [
+        {
+          "name": "380",
+          "variants": [
+            {
+              "name": "Standard",
+              "verified": true,
+              "sourceUrl": "https://eichertractors.in/eichertractors/eicher-tractor-380",
+              "checkedOn": "2026-12-09",
+              "spec": {
+                "engineHp": 40,
+                "cylinders": 3,
+                "displacementCc": 2500,
+                "coolingSystem": "Water cooled",
+                "fuelTankLitres": 46,
+                "transmissionType": "Center shift / Option: Side shift / Partial constant mesh",
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "clutch": "Single / Dual",
+                "brakes": "Sealed dry disc brakes / Option: Multi disc oil immersed brakes",
+                "steering": "Mechanical Steering / Option: Power Steering",
+                "liftCapacityKg": 1650,
+                "hydraulics": "Draft, Position and Response control / Links fitted with CAT-2 (Combi Ball)",
+                "ptoType": "Live, Six splined shaft; 540 RPM @ 1944 ERPM",
+                "frontTyre": "6.0 x 16 (15.24 cm x 40.64 cm)",
+                "rearTyre": "13.6 x 28 (34.54 cm x 71.12 cm)",
+                "batteryVoltage": 12,
+                "batteryCapacityAh": 75,
+                "weightKg": 1930,
+                "wheelbaseMm": 1910,
+                "extra": [
+                  { "group": "Engine", "label": "Engine make / type", "value": "SIMPSON / Water cooled" },
+                  { "group": "Engine", "label": "Fuel injection pump", "value": "Inline" },
+                  { "group": "Engine", "label": "Engine power (kW)", "value": "29.42 kW" },
+                  { "group": "Other hardware", "label": "Length x width x height", "value": "3475 mm x 1700 mm x 2205 mm" }
+                ],
+                "source": "Eicher Tractors official product page",
+                "notes": "Lift capacity is published as 1650 kgf. Maximum torque, rated engine speed, air filter, PTO power, ground clearance and drive type are not stated on the page. The page says its specifications are subject to constant revision and may not reflect the latest information."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

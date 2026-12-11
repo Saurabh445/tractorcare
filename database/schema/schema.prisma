@@ -1,0 +1,16 @@
+// TractorCare database schema — entry file. Models live in the domain files next to this one
+// (identity, tractors, catalogue, files, bookings, quotations, parts, money, support, system).
+// Relationships and the reasoning behind them: docs/DATABASE_DESIGN.md.
+//
+// Prisma 7: the connection URL is configured in backend/prisma.config.ts, not here.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../backend/src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js" // generated imports must read ./x.js so `nest build` (nodenext) and tsx both resolve them
+}
+
+datasource db {
+  provider = "postgresql"
+}

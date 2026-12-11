@@ -1,0 +1,87 @@
+// Domain: files. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum FileSensitivity {
+  PUBLIC_MEDIA
+  PRIVATE
+  SENSITIVE_ID
+
+  @@map("file_sensitivity")
+}
+
+enum AttachmentKind {
+  PHOTO
+  VIDEO
+  DOCUMENT
+
+  @@map("attachment_kind")
+}
+
+/// Why a booking photo was taken. Null on attachments that are not booking photos.
+enum AttachmentPurpose {
+  REQUEST
+  INSPECTION
+  PROGRESS
+  BEFORE
+  AFTER
+
+  @@map("attachment_purpose")
+}
+
+model File {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  storageKey   String          @unique @map("storage_key")
+  originalName String          @map("original_name")
+  mimeType     String          @map("mime_type")
+  sizeBytes    Int             @map("size_bytes")
+  sha256       String
+  sensitivity  FileSensitivity
+  uploadedById String?         @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  uploadedBy User? @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  // back-relations
+  attachments         Attachment[]
+  photoOf             Mechanic[]             @relation("MechanicPhoto")
+  mechanicDocuments   MechanicDocument[]
+  purchaseInvoiceFile PurchaseRecord[]       @relation("PurchaseInvoiceFile")
+  tractorDocuments    TractorDocument[]
+  tractorModelImages  TractorModel[]         @relation("TractorModelImage")
+  campaignImages      NotificationCampaign[] @relation("CampaignImage")
+
+  @@map("files")
+}
+
+model Attachment {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  fileId       String             @map("file_id") @db.Uuid
+  bookingId    String?            @map("booking_id") @db.Uuid
+  jobRecordId  String?            @map("job_record_id") @db.Uuid
+  partsUsageId String?            @map("parts_usage_id") @db.Uuid
+  quotationId  String?            @map("quotation_id") @db.Uuid
+  complaintId  String?            @map("complaint_id") @db.Uuid
+  kind         AttachmentKind
+  purpose      AttachmentPurpose?
+  caption      String?
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  file       File        @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  booking    Booking?    @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  jobRecord  JobRecord?  @relation(fields: [jobRecordId], references: [id], onDelete: Restrict)
+  partsUsage PartsUsage? @relation(fields: [partsUsageId], references: [id], onDelete: Restrict)
+  quotation  Quotation?  @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  complaint  Complaint?  @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+
+  @@index([fileId])
+  @@index([bookingId])
+  @@index([bookingId, purpose])
+  @@index([jobRecordId])
+  @@index([partsUsageId])
+  @@index([quotationId])
+  @@index([complaintId])
+  @@map("attachments")
+}

@@ -1,0 +1,246 @@
+// Domain: tractors. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum WarrantyStatus {
+  UNDER_WARRANTY
+  EXPIRED
+  UNKNOWN
+
+  @@map("warranty_status")
+}
+
+enum TractorDocType {
+  PHOTO
+  REGISTRATION_CERTIFICATE
+  INSURANCE
+  PURCHASE_INVOICE
+  OTHER
+
+  @@map("tractor_doc_type")
+}
+
+model TractorBrand {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  name         String   @unique
+  /// The maker or parent group, as a source lists it ("Mahindra & Mahindra Ltd.").
+  manufacturer String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // back-relations
+  serviceTractorApplicabilities ServiceTractorApplicability[]
+  mechanicSkills                MechanicSkill[]
+  tractorModels                 TractorModel[]
+  tractorSeries                 TractorSeries[]
+  filterEntries                 FilterEntry[]
+  filterFitments                FilterFitment[]
+  fluidGroupModels              FluidGroupModel[]
+
+  @@map("tractor_brands")
+}
+
+model TractorModel {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  brandId            String             @map("brand_id") @db.Uuid
+  name               String
+  horsepower         Int?
+  category           String?
+  /// A picture for the customer's catalogue (an admin uploads it; we never copy manufacturer images ourselves).
+  imageFileId        String?            @map("image_file_id") @db.Uuid
+  isActive           Boolean            @default(true) @map("is_active")
+  /// The product family inside the brand, when a source says which one.
+  seriesId           String?            @map("series_id") @db.Uuid
+  /// A condition written beside the name in the source ("Mini", "Trem-IV CRDI").
+  nameNote           String?            @map("name_note")
+  /// The model exactly as the source wrote it, and whether the name was completed from a shared prefix ("655 DI" -> "Arjun Novo 655 DI").
+  sourceText         String?            @map("source_text")
+  nameDerived        Boolean            @default(false) @map("name_derived")
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  sourceFile         String?            @map("source_file")
+  sourceSheet        String?            @map("source_sheet")
+  sourceRow          Int?               @map("source_row")
+  importRunId        String?            @map("import_run_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  series    TractorSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  importRun ImportRun?     @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+  brand     TractorBrand   @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  imageFile File?          @relation("TractorModelImage", fields: [imageFileId], references: [id], onDelete: SetNull)
+
+  // back-relations
+  servicePricings               ServicePricing[]
+  serviceTractorApplicabilities ServiceTractorApplicability[]
+  tractors                      Tractor[]
+  variants                      TractorVariant[]
+  sparePartFitments             SparePartFitment[]
+  filterFitments                FilterFitment[]
+  fluidGroupModels              FluidGroupModel[]
+
+  @@unique([brandId, name])
+  @@index([imageFileId])
+  @@index([seriesId])
+  @@index([importRunId])
+  @@map("tractor_models")
+}
+
+model Tractor {
+  id                   String         @id @default(uuid(7)) @db.Uuid
+  customerId           String         @map("customer_id") @db.Uuid
+  tractorModelId       String?        @map("tractor_model_id") @db.Uuid
+  tractorVariantId     String?        @map("tractor_variant_id") @db.Uuid
+  brandOther           String?        @map("brand_other")
+  modelOther           String?        @map("model_other")
+  registrationNumber   String?        @map("registration_number")
+  manufacturingYear    Int?           @map("manufacturing_year")
+  /// The year the customer bought it. Its age is worked out from this, never stored.
+  purchaseYear         Int?           @map("purchase_year")
+  purchaseDate         DateTime?      @map("purchase_date") @db.Date
+  warrantyStatus       WarrantyStatus @default(UNKNOWN) @map("warranty_status")
+  warrantyExpiresOn    DateTime?      @map("warranty_expires_on") @db.Date
+  engineNumber         String?        @map("engine_number")
+  chassisNumber        String?        @map("chassis_number")
+  engineHours          Decimal        @default(0) @map("engine_hours") @db.Decimal(9, 1)
+  /// When the hours were last given (by the customer, or by a mechanic at a service), so a reading can be called stale.
+  engineHoursUpdatedAt DateTime?      @map("engine_hours_updated_at") @db.Timestamptz(6)
+  /// 2WD or 4WD as the customer chose it when the model or variant does not settle it.
+  driveType            String?        @map("drive_type")
+  lat                  Float?
+  lng                  Float?
+  locationLabel        String?        @map("location_label")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?      @map("deleted_at") @db.Timestamptz(6)
+
+  // relations
+  customer       Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  tractorModel   TractorModel?   @relation(fields: [tractorModelId], references: [id], onDelete: Restrict)
+  tractorVariant TractorVariant? @relation(fields: [tractorVariantId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  bookings         Booking[]
+  tractorDocuments TractorDocument[]
+  hourReadings     TractorHourReading[]
+  serviceRecords   TractorServiceRecord[]
+  suggestions      MaintenanceSuggestion[]
+  notifications    Notification[]
+
+  @@index([customerId])
+  @@index([tractorModelId])
+  @@index([tractorVariantId])
+  @@index([registrationNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "tractors_registration_trgm_idx")
+  @@map("tractors")
+}
+
+model TractorDocument {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  tractorId String         @map("tractor_id") @db.Uuid
+  docType   TractorDocType @map("doc_type")
+  fileId    String         @map("file_id") @db.Uuid
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  tractor Tractor @relation(fields: [tractorId], references: [id], onDelete: Cascade)
+  file    File    @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([tractorId])
+  @@index([fileId])
+  @@map("tractor_documents")
+}
+
+/// One sellable version of a model (for example 2WD and 4WD, or a facelift). Specs hang off the variant. Every model
+/// has at least one variant, so a customer can always pick brand, model, variant.
+model TractorVariant {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  modelId   String   @map("model_id") @db.Uuid
+  name      String
+  driveType String?  @map("drive_type")
+  /// First and last model year this variant was sold (null = unknown, or still sold).
+  yearFrom  Int?     @map("year_from")
+  yearTo    Int?     @map("year_to")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  model TractorModel @relation(fields: [modelId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  spec              TractorSpec?
+  tractors          Tractor[]
+  sparePartFitments SparePartFitment[]
+
+  @@unique([modelId, name])
+  @@index([modelId])
+  @@map("tractor_variants")
+}
+
+/// Technical specification of one variant. Every column is optional: a blank means "not known", never zero.
+/// `isVerified` stays false until a person has checked the numbers against the manufacturer's own documents.
+model TractorSpec {
+  id        String @id @default(uuid(7)) @db.Uuid
+  variantId String @unique @map("variant_id") @db.Uuid
+
+  // engine
+  engineType     String?  @map("engine_type")
+  cylinders      Int?
+  displacementCc Int?     @map("displacement_cc")
+  aspiration     String?
+  coolingSystem  String?  @map("cooling_system")
+  engineHp       Decimal? @map("engine_hp") @db.Decimal(5, 1)
+  ptoHp          Decimal? @map("pto_hp") @db.Decimal(5, 1)
+  ratedRpm       Int?     @map("rated_rpm")
+  maxTorqueNm    Int?     @map("max_torque_nm")
+  fuelTankLitres Int?     @map("fuel_tank_litres")
+  airFilter      String?  @map("air_filter")
+
+  // transmission, clutch, brakes, steering
+  transmissionType String? @map("transmission_type")
+  gearbox          String?
+  forwardGears     Int?    @map("forward_gears")
+  reverseGears     Int?    @map("reverse_gears")
+  clutch           String?
+  brakes           String?
+  steering         String?
+
+  // hydraulics and power take-off
+  liftCapacityKg Int?    @map("lift_capacity_kg")
+  hydraulics     String?
+  ptoType        String? @map("pto_type")
+
+  // tyres
+  frontTyre String? @map("front_tyre")
+  rearTyre  String? @map("rear_tyre")
+
+  // battery and electrical
+  batteryVoltage    Int?    @map("battery_voltage")
+  batteryCapacityAh Int?    @map("battery_capacity_ah")
+  electrical        String?
+
+  // other hardware
+  weightKg          Int? @map("weight_kg")
+  wheelbaseMm       Int? @map("wheelbase_mm")
+  groundClearanceMm Int? @map("ground_clearance_mm")
+
+  /// Anything else worth showing: a list of { group, label, value }.
+  extra Json?
+
+  isVerified Boolean   @default(false) @map("is_verified")
+  /// Short label for where the figures come from ("Manufacturer's official product page").
+  source     String?
+  /// The page the figures were checked against. A CHECK constraint (hand-written SQL, Prisma cannot model it) refuses
+  /// `is_verified = true` while this is empty, and requires an https link.
+  sourceUrl  String?   @map("source_url")
+  notes      String?
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  variant TractorVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("tractor_specs")
+}

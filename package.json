@@ -1,0 +1,51 @@
+{
+  "name": "tractorcare-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TractorCare (working name) — tractor service marketplace: backend, admin dashboard, customer and mechanic apps.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "workspaces": [
+    "backend",
+    "apps/admin_dashboard"
+  ],
+  "scripts": {
+    "setup:env": "node scripts/init-env.mjs",
+    "db:up": "docker compose --env-file .env -f infrastructure/docker/docker-compose.dev.yml up -d --wait --quiet-pull",
+    "db:stop": "docker compose --env-file .env -f infrastructure/docker/docker-compose.dev.yml stop",
+    "db:logs": "docker compose --env-file .env -f infrastructure/docker/docker-compose.dev.yml logs -f postgres",
+    "db:generate": "npm run db:generate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:deploy": "npm run db:deploy -w backend",
+    "db:status": "npm run db:status -w backend",
+    "db:diff": "npm run db:diff -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "db:seed:tractors": "npm run db:seed:tractors -w backend --",
+    "db:seed:intelligence": "npm run db:seed:intelligence -w backend --",
+    "db:test:prepare": "npm run db:test:prepare -w backend",
+    "dev:backend": "npm run start:dev -w backend",
+    "build": "npm run build -w backend",
+    "lint": "npm run lint -w backend",
+    "typecheck": "npm run typecheck -w backend",
+    "check:schema": "node scripts/check-schema-naming.mjs",
+    "tokens:build": "node packages/design_system/scripts/build-tokens.mjs",
+    "tokens:check": "node packages/design_system/scripts/build-tokens.mjs --check",
+    "openapi:export": "npm run openapi:export -w backend",
+    "test": "npm run test -w backend",
+    "test:e2e": "npm run test:e2e -w backend",
+    "verify": "npm run check:schema && npm run tokens:check && npm run db:diff && npm run typecheck && npm run lint && npm run build && npm test && npm run test:e2e",
+    "dev:admin": "npm run dev -w apps/admin_dashboard",
+    "db:seed:demo": "node scripts/demo-data.mjs",
+    "verify:admin": "npm run typecheck -w apps/admin_dashboard && npm run lint -w apps/admin_dashboard && npm run build -w apps/admin_dashboard",
+    "verify:flutter": "node scripts/flutter-check.mjs",
+    "verify:all": "npm run verify && npm run verify:admin && npm run verify:flutter",
+    "start:admin": "npm run start -w apps/admin_dashboard",
+    "serve:customer": "node scripts/serve-web.mjs customer_app 5001",
+    "serve:mechanic": "node scripts/serve-web.mjs mechanic_app 5002"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0"
+  }
+}

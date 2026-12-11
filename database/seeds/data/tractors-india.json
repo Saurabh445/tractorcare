@@ -1,0 +1,951 @@
+{
+  "version": 1,
+  "source": "Seed list compiled by the developer from memory of maker-published headline figures. NOT checked against current brochures: verify before relying on it.",
+  "brands": [
+    {
+      "name": "Mahindra",
+      "models": [
+        {
+          "name": "275 DI TU",
+          "horsepower": 39,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 39,
+                "cylinders": 3,
+                "displacementCc": 2730,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 1500
+              }
+            }
+          ]
+        },
+        {
+          "name": "475 DI",
+          "horsepower": 42,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 42,
+                "cylinders": 4,
+                "displacementCc": 2979,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 1500
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 42,
+                "cylinders": 4,
+                "displacementCc": 2979,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 1500
+              }
+            }
+          ]
+        },
+        {
+          "name": "575 DI",
+          "horsepower": 45,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45,
+                "cylinders": 4,
+                "displacementCc": 2979,
+                "forwardGears": 8,
+                "reverseGears": 2
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45,
+                "cylinders": 4,
+                "displacementCc": 2979,
+                "forwardGears": 8,
+                "reverseGears": 2
+              }
+            }
+          ]
+        },
+        {
+          "name": "Arjun Novo 605 DI-i",
+          "horsepower": 57,
+          "category": "Heavy utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 57,
+                "cylinders": 4,
+                "displacementCc": 3531,
+                "forwardGears": 15,
+                "reverseGears": 3,
+                "liftCapacityKg": 2200
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 57,
+                "cylinders": 4,
+                "displacementCc": 3531,
+                "forwardGears": 15,
+                "reverseGears": 3,
+                "liftCapacityKg": 2200
+              }
+            }
+          ]
+        },
+        {
+          "name": "JIVO 245 DI",
+          "horsepower": 24,
+          "category": "Compact",
+          "variants": [
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 24,
+                "cylinders": 2,
+                "displacementCc": 1366
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Swaraj",
+      "models": [
+        {
+          "name": "735 FE",
+          "horsepower": 40,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 40,
+                "cylinders": 3,
+                "displacementCc": 2734,
+                "forwardGears": 8,
+                "reverseGears": 2
+              }
+            }
+          ]
+        },
+        {
+          "name": "744 FE",
+          "horsepower": 48,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 48,
+                "cylinders": 3,
+                "displacementCc": 3478,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 1700
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 48,
+                "cylinders": 3,
+                "displacementCc": 3478,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 1700
+              }
+            }
+          ]
+        },
+        {
+          "name": "855 FE",
+          "horsepower": 52,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 52,
+                "cylinders": 3,
+                "displacementCc": 3480,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 2000
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 52,
+                "cylinders": 3,
+                "displacementCc": 3480,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 2000
+              }
+            }
+          ]
+        },
+        {
+          "name": "834 XM",
+          "horsepower": 35,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 35,
+                "cylinders": 3,
+                "displacementCc": 2592
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sonalika",
+      "models": [
+        {
+          "name": "DI 35",
+          "horsepower": 39,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 39,
+                "cylinders": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "DI 745 III",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50,
+                "cylinders": 3,
+                "displacementCc": 3065,
+                "forwardGears": 8,
+                "reverseGears": 2,
+                "liftCapacityKg": 1800
+              }
+            }
+          ]
+        },
+        {
+          "name": "DI 750 III",
+          "horsepower": 55,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tiger DI 50",
+          "horsepower": 52,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 52
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 52
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TAFE",
+      "models": [
+        {
+          "name": "45 DI",
+          "horsepower": 45,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Massey Ferguson",
+      "models": [
+        {
+          "name": "241 DI",
+          "horsepower": 42,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 42,
+                "cylinders": 3,
+                "displacementCc": 2500,
+                "forwardGears": 8,
+                "reverseGears": 2
+              }
+            }
+          ]
+        },
+        {
+          "name": "1035 DI",
+          "horsepower": 35,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 35,
+                "cylinders": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "9500 Smart",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50
+              }
+            }
+          ]
+        },
+        {
+          "name": "7250 Power Up",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "John Deere",
+      "models": [
+        {
+          "name": "5105",
+          "horsepower": 40,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 40,
+                "cylinders": 3,
+                "displacementCc": 2900
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 40,
+                "cylinders": 3,
+                "displacementCc": 2900
+              }
+            }
+          ]
+        },
+        {
+          "name": "5050 D",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50,
+                "cylinders": 3,
+                "displacementCc": 2900
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50,
+                "cylinders": 3,
+                "displacementCc": 2900
+              }
+            }
+          ]
+        },
+        {
+          "name": "5310",
+          "horsepower": 55,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55
+              }
+            }
+          ]
+        },
+        {
+          "name": "5405",
+          "horsepower": 63,
+          "category": "Heavy utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 63
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 63
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "New Holland",
+      "models": [
+        {
+          "name": "3230 NX",
+          "horsepower": 42,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 42
+              }
+            }
+          ]
+        },
+        {
+          "name": "3600-2 TX",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50,
+                "cylinders": 3,
+                "displacementCc": 2931,
+                "forwardGears": 8,
+                "reverseGears": 2
+              }
+            }
+          ]
+        },
+        {
+          "name": "3630 TX Super",
+          "horsepower": 55,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55,
+                "cylinders": 3,
+                "displacementCc": 2931,
+                "forwardGears": 8,
+                "reverseGears": 2
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excel 4710",
+          "horsepower": 46,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 46
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kubota",
+      "models": [
+        {
+          "name": "MU4501",
+          "horsepower": 45,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45,
+                "cylinders": 4,
+                "displacementCc": 2434,
+                "forwardGears": 8,
+                "reverseGears": 4,
+                "liftCapacityKg": 1640
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45,
+                "cylinders": 4,
+                "displacementCc": 2434,
+                "forwardGears": 8,
+                "reverseGears": 4,
+                "liftCapacityKg": 1640
+              }
+            }
+          ]
+        },
+        {
+          "name": "MU5501",
+          "horsepower": 55,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "2WD",
+              "driveType": "2WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55
+              }
+            },
+            {
+              "name": "4WD",
+              "driveType": "4WD",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Eicher",
+      "models": [
+        {
+          "name": "380",
+          "horsepower": 40,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 40
+              }
+            }
+          ]
+        },
+        {
+          "name": "485",
+          "horsepower": 45,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45
+              }
+            }
+          ]
+        },
+        {
+          "name": "557",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Farmtrac",
+      "models": [
+        {
+          "name": "Atom 26",
+          "horsepower": 26,
+          "category": "Compact",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 26
+              }
+            }
+          ]
+        },
+        {
+          "name": "60",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Powertrac",
+      "models": [
+        {
+          "name": "434 DS",
+          "horsepower": 37,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 37
+              }
+            }
+          ]
+        },
+        {
+          "name": "439 DS",
+          "horsepower": 39,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 39
+              }
+            }
+          ]
+        },
+        {
+          "name": "Euro 50",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Preet",
+      "models": [
+        {
+          "name": "3549",
+          "horsepower": 35,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 35
+              }
+            }
+          ]
+        },
+        {
+          "name": "4549",
+          "horsepower": 45,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 45
+              }
+            }
+          ]
+        },
+        {
+          "name": "6049",
+          "horsepower": 60,
+          "category": "Heavy utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 60
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Captain",
+      "models": [
+        {
+          "name": "250 DI",
+          "horsepower": 25,
+          "category": "Compact",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 25
+              }
+            }
+          ]
+        },
+        {
+          "name": "280 DI",
+          "horsepower": 28,
+          "category": "Compact",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 28
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VST Shakti",
+      "models": [
+        {
+          "name": "MT 270 Viraat",
+          "horsepower": 27,
+          "category": "Compact",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 27
+              }
+            }
+          ]
+        },
+        {
+          "name": "MT 180 Ajai",
+          "horsepower": 18,
+          "category": "Compact",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 18
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Indo Farm",
+      "models": [
+        {
+          "name": "2035 DI",
+          "horsepower": 35,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 35
+              }
+            }
+          ]
+        },
+        {
+          "name": "3048 DI",
+          "horsepower": 48,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 48
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Same Deutz-Fahr",
+      "models": [
+        {
+          "name": "Agromaxx 4050 E",
+          "horsepower": 50,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 50
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agromaxx 4055 E",
+          "horsepower": 55,
+          "category": "Utility",
+          "variants": [
+            {
+              "name": "Standard",
+              "spec": {
+                "engineType": "Diesel",
+                "engineHp": 55
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+# ---- Secrets & local config (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# ---- Dependencies & build output ----
+node_modules/
+dist/
+build/
+coverage/
+.next/
+out/
+*.tsbuildinfo
+
+# ---- Generated code (recreated by `npm run db:generate`) ----
+backend/src/generated/
+
+# ---- Local uploads (see docs/ARCHITECTURE.md §6.3) ----
+storage/*
+!storage/README.md
+
+# ---- Flutter / Dart ----
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/android/**/GeneratedPluginRegistrant.*
+**/ios/Pods/
+*.iml
+*.jks
+*.keystore
+
+# ---- Editors / OS ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Logs & temp ----
+*.log
+npm-debug.log*
+.tmp/

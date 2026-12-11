@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+@import '../../../packages/design_system/generated/tokens.css';
+
+@layer base {
+  html { font-size: 16px; }
+  body { @apply bg-background text-text antialiased; }
+  h1, h2, h3, .font-heading { font-family: var(--font-heading); letter-spacing: -0.01em; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+
+/* Motion: short and calm, and switched off for people who ask their system for less motion. */
+@keyframes tc-fade-up { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes tc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tc-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+@keyframes tc-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@layer utilities {
+  .animate-fade-up { animation: tc-fade-up 180ms ease-out both; }
+  .animate-fade { animation: tc-fade 160ms ease-out both; }
+  .animate-pop { animation: tc-pop 180ms ease-out both; }
+  /* Lists appear at once; no item-by-item cascade. */
+  .stagger > * { animation: none; }
+  .skeleton { background: var(--color-border); animation: tc-pulse 0.9s ease-in-out infinite alternate; }
+  /* Clickable cards only darken their outline on hover: nothing moves or glows. */
+  .card-lift { transition: border-color 120ms ease; }
+  .card-lift:hover { border-color: var(--color-border-strong); }
+  .shadow-card { box-shadow: 0 1px 2px rgb(29 35 32 / 0.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-fade, .animate-pop, .stagger > *, .skeleton { animation: none !important; }
+  .card-lift, .card-lift:hover { transition: none; transform: none; }
+}

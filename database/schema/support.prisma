@@ -1,0 +1,108 @@
+// Domain: support. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+
+  @@map("review_status")
+}
+
+enum ComplaintKind {
+  COMPLAINT
+  MECHANIC_DISPUTE
+  REFUND_REQUEST
+  SUPPORT
+  BOOKING_HELP
+
+  @@map("complaint_kind")
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  AWAITING_CUSTOMER
+  RESOLVED
+  REJECTED
+  CLOSED
+
+  @@map("complaint_status")
+}
+
+enum ComplaintPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+
+  @@map("complaint_priority")
+}
+
+model Review {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  bookingId  String       @unique @map("booking_id") @db.Uuid
+  customerId String       @map("customer_id") @db.Uuid
+  mechanicId String       @map("mechanic_id") @db.Uuid
+  rating     Int
+  comment    String?
+  status     ReviewStatus @default(VISIBLE)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Restrict)
+
+  @@index([mechanicId, status])
+  @@index([customerId])
+  @@map("reviews")
+}
+
+model Complaint {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  kind            ComplaintKind
+  raisedById      String            @map("raised_by_id") @db.Uuid
+  bookingId       String?           @map("booking_id") @db.Uuid
+  subject         String
+  description     String
+  status          ComplaintStatus   @default(OPEN)
+  priority        ComplaintPriority @default(NORMAL)
+  assignedAdminId String?           @map("assigned_admin_id") @db.Uuid
+  resolution      String?
+  adminNotes      String?           @map("admin_notes")
+  resolvedAt      DateTime?         @map("resolved_at") @db.Timestamptz(6)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  raisedBy      User     @relation("ComplaintRaisedBy", fields: [raisedById], references: [id], onDelete: Restrict)
+  booking       Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  assignedAdmin User?    @relation("ComplaintAssignedTo", fields: [assignedAdminId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  attachments       Attachment[]
+  refunds           Refund[]
+  complaintMessages ComplaintMessage[]
+
+  @@index([status, priority])
+  @@index([raisedById])
+  @@index([bookingId])
+  @@map("complaints")
+}
+
+model ComplaintMessage {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  complaintId  String   @map("complaint_id") @db.Uuid
+  authorId     String   @map("author_id") @db.Uuid
+  body         String
+  internalOnly Boolean  @default(false) @map("internal_only")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  author    User      @relation("ComplaintMessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_messages")
+}

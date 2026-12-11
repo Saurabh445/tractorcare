@@ -1,0 +1,144 @@
+// Domain: system. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum ActorRole {
+  CUSTOMER
+  MECHANIC
+  ADMIN
+  SUPER_ADMIN
+  SYSTEM
+
+  @@map("actor_role")
+}
+
+model PlatformSetting {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  key           String   @unique
+  value         Json
+  description   String?
+  isProvisional Boolean  @default(false) @map("is_provisional")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  updatedBy User? @relation("PlatformSettingUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@map("platform_settings")
+}
+
+model NumberSequence {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  lastValue Int      @default(0) @map("last_value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("number_sequences")
+}
+
+model IdempotencyKey {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  key            String
+  userId         String   @map("user_id") @db.Uuid
+  endpoint       String
+  requestHash    String   @map("request_hash")
+  responseStatus Int?     @map("response_status")
+  responseBody   Json?    @map("response_body")
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model Notification {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  type         String
+  title        String
+  body         String
+  data         Json?
+  readAt       DateTime? @map("read_at") @db.Timestamptz(6)
+  deliveredVia String?   @map("delivered_via")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // smart recommendations and admin messages (see messaging.prisma); booking updates keep the defaults
+  category     MessageCategory      @default(BOOKING)
+  priority     MessagePriority      @default(NORMAL)
+  campaignId   String?              @map("campaign_id") @db.Uuid
+  suggestionId String?              @map("suggestion_id") @db.Uuid
+  /// The tractor a recommendation is about.
+  tractorId    String?              @map("tractor_id") @db.Uuid
+  basis        RecommendationBasis?
+  /// One message per person per key: what stops the same reminder or campaign run being sent twice.
+  dedupeKey    String?              @map("dedupe_key")
+  /// First time the person's app received it (it listed it, or the push provider accepted it).
+  deliveredAt  DateTime?            @map("delivered_at") @db.Timestamptz(6)
+  /// The person pressed the message's button; which one is in click_action.
+  clickedAt    DateTime?            @map("clicked_at") @db.Timestamptz(6)
+  clickAction  String?              @map("click_action")
+  /// Hidden from the inbox because it no longer applies (the service it reminded about was done).
+  archivedAt   DateTime?            @map("archived_at") @db.Timestamptz(6)
+  /// PENDING while a push is owed, then SENT, FAILED or NO_DEVICE. Null: push was not configured when it was written.
+  pushState    String?              @map("push_state")
+
+  // relations
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  campaign   NotificationCampaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  suggestion MaintenanceSuggestion? @relation(fields: [suggestionId], references: [id], onDelete: SetNull)
+  tractor    Tractor?               @relation(fields: [tractorId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, dedupeKey])
+  @@index([campaignId])
+  @@index([suggestionId])
+  @@index([tractorId])
+  @@index([pushState])
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+/// Where a push message for a person's phone would be sent. Written by the apps when they learn their push token;
+/// nothing sends pushes yet (needs the owner's Firebase credentials, see docs/NOTIFICATIONS.md).
+model DeviceToken {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  platform   String
+  token      String    @unique
+  appVersion String?   @map("app_version")
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("device_tokens")
+}
+
+model AuditLog {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  actorUserId String?   @map("actor_user_id") @db.Uuid
+  actorRole   ActorRole @map("actor_role")
+  action      String
+  entityType  String    @map("entity_type")
+  entityId    String    @map("entity_id")
+  beforeState Json?     @map("before_state")
+  afterState  Json?     @map("after_state")
+  requestId   String?   @map("request_id")
+  ip          String?
+  userAgent   String?   @map("user_agent")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  actorUser User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

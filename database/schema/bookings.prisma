@@ -1,0 +1,232 @@
+// Domain: bookings. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum BookingType {
+  STANDARD
+  CUSTOM
+
+  @@map("booking_type")
+}
+
+/// What the customer asked for. SERVICING and REPAIR are normally booked from the priced catalogue; the other kinds
+/// (and any request raised without picking catalogue services) are handled by the operations team by hand.
+enum RequestKind {
+  SERVICING
+  REPAIR
+  SPARE_PARTS
+  LUBRICANTS
+  OTHER
+
+  @@map("request_kind")
+}
+
+enum BookingStatus {
+  REQUESTED
+  UNDER_REVIEW
+  QUOTE_SENT
+  SEARCHING
+  UNASSIGNED
+  ASSIGNED
+  EN_ROUTE
+  ARRIVED
+  INSPECTING
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  COMPLETION_PENDING
+  COMPLETED
+  CANCELLED
+
+  @@map("booking_status")
+}
+
+enum AssignmentStatus {
+  OFFERED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  REASSIGNED
+
+  @@map("assignment_status")
+}
+
+enum CustomerAckMethod {
+  COMPLETION_CODE
+  ADMIN_OVERRIDE
+
+  @@map("customer_ack_method")
+}
+
+model Booking {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  bookingNo         String        @unique @map("booking_no")
+  customerId        String        @map("customer_id") @db.Uuid
+  tractorId         String        @map("tractor_id") @db.Uuid
+  type              BookingType
+  isEmergency       Boolean       @default(false) @map("is_emergency")
+  status            BookingStatus @default(REQUESTED)
+  scheduledStart    DateTime?     @map("scheduled_start") @db.Timestamptz(6)
+  scheduledEnd      DateTime?     @map("scheduled_end") @db.Timestamptz(6)
+  timeSlotId        String?       @map("time_slot_id") @db.Uuid
+  serviceAddress    String        @map("service_address")
+  serviceLat        Float?        @map("service_lat")
+  serviceLng        Float?        @map("service_lng")
+  customDescription String?       @map("custom_description")
+  requestKind       RequestKind   @default(SERVICING) @map("request_kind")
+  /// What the customer wrote about the problem or the need. Shown to the admin and to the assigned mechanic.
+  customerNotes     String?       @map("customer_notes")
+  currentMechanicId String?       @map("current_mechanic_id") @db.Uuid
+  cancelledBy       ActorRole?    @map("cancelled_by")
+  cancelReason      String?       @map("cancel_reason")
+  cancelledAt       DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  customer        Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  tractor         Tractor   @relation(fields: [tractorId], references: [id], onDelete: Restrict)
+  timeSlot        TimeSlot? @relation(fields: [timeSlotId], references: [id], onDelete: Restrict)
+  currentMechanic Mechanic? @relation("BookingCurrentMechanic", fields: [currentMechanicId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  bookingServices    BookingService[]
+  hourReadings       TractorHourReading[]
+  serviceRecords     TractorServiceRecord[]
+  bookingAssignments BookingAssignment[]
+  jobRecord          JobRecord?
+  jobStatusHistories JobStatusHistory[]
+  attachments        Attachment[]
+  invoices           Invoice[]
+  payments           Payment[]
+  commission         Commission?
+  ledgerEntries      LedgerEntry[]
+  couponRedemptions  CouponRedemption[]
+  quotations         Quotation[]
+  review             Review?
+  complaints         Complaint[]
+
+  @@index([status, scheduledStart])
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([currentMechanicId, status])
+  @@index([tractorId])
+  @@index([timeSlotId])
+  @@map("bookings")
+}
+
+model BookingService {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  bookingId           String   @map("booking_id") @db.Uuid
+  serviceId           String   @map("service_id") @db.Uuid
+  serviceNameSnapshot String   @map("service_name_snapshot")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, serviceId])
+  @@index([serviceId])
+  @@map("booking_services")
+}
+
+model BookingAssignment {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  bookingId    String           @map("booking_id") @db.Uuid
+  mechanicId   String           @map("mechanic_id") @db.Uuid
+  status       AssignmentStatus @default(OFFERED)
+  offeredAt    DateTime         @default(now()) @map("offered_at") @db.Timestamptz(6)
+  expiresAt    DateTime         @map("expires_at") @db.Timestamptz(6)
+  respondedAt  DateTime?        @map("responded_at") @db.Timestamptz(6)
+  assignedById String?          @map("assigned_by_id") @db.Uuid
+  rejectReason String?          @map("reject_reason")
+  windowStart  DateTime         @map("window_start") @db.Timestamptz(6)
+  windowEnd    DateTime         @map("window_end") @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  mechanic   Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Restrict)
+  assignedBy User?    @relation("AssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, status])
+  @@index([mechanicId, status, expiresAt])
+  @@map("booking_assignments")
+}
+
+model JobRecord {
+  id                      String             @id @default(uuid(7)) @db.Uuid
+  bookingId               String             @unique @map("booking_id") @db.Uuid
+  mechanicId              String             @map("mechanic_id") @db.Uuid
+  enRouteAt               DateTime?          @map("en_route_at") @db.Timestamptz(6)
+  arrivedAt               DateTime?          @map("arrived_at") @db.Timestamptz(6)
+  arrivalLat              Float?             @map("arrival_lat")
+  arrivalLng              Float?             @map("arrival_lng")
+  startedAt               DateTime?          @map("started_at") @db.Timestamptz(6)
+  completedAt             DateTime?          @map("completed_at") @db.Timestamptz(6)
+  engineHoursAtService    Decimal?           @map("engine_hours_at_service") @db.Decimal(9, 1)
+  workSummary             String?            @map("work_summary")
+  completionChecklist     Json?              @map("completion_checklist")
+  completionCodeHash      String?            @map("completion_code_hash")
+  completionCodeAttempts  Int                @default(0) @map("completion_code_attempts")
+  completionCodeExpiresAt DateTime?          @map("completion_code_expires_at") @db.Timestamptz(6)
+  customerAckAt           DateTime?          @map("customer_ack_at") @db.Timestamptz(6)
+  customerAckMethod       CustomerAckMethod? @map("customer_ack_method")
+  /// The mechanic's own "I have spoken to the customer and the visit is confirmed".
+  mechanicConfirmedAt     DateTime?          @map("mechanic_confirmed_at") @db.Timestamptz(6)
+  mechanicConfirmNote     String?            @map("mechanic_confirm_note")
+  /// The mechanic opened the inspection of the tractor (stage "Inspection started").
+  inspectionStartedAt     DateTime?          @map("inspection_started_at") @db.Timestamptz(6)
+  /// What the mechanic found, in plain words.
+  inspectionSummary       String?            @map("inspection_summary")
+  /// The faulty parts found: a JSON array of { component, note }.
+  faultyComponents        Json?              @map("faulty_components")
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  jobActivities JobActivity[]
+  attachments   Attachment[]
+  partsUsages   PartsUsage[]
+
+  @@index([mechanicId])
+  @@map("job_records")
+}
+
+model JobActivity {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  jobRecordId String   @map("job_record_id") @db.Uuid
+  description String
+  occurredAt  DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  jobRecord JobRecord @relation(fields: [jobRecordId], references: [id], onDelete: Cascade)
+
+  @@index([jobRecordId, occurredAt])
+  @@map("job_activities")
+}
+
+model JobStatusHistory {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  bookingId   String         @map("booking_id") @db.Uuid
+  fromStatus  BookingStatus? @map("from_status")
+  toStatus    BookingStatus  @map("to_status")
+  actorUserId String?        @map("actor_user_id") @db.Uuid
+  actorRole   ActorRole      @map("actor_role")
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  actorUser User?   @relation("StatusHistoryActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, createdAt])
+  @@map("job_status_history")
+}

@@ -1,0 +1,21 @@
+# Normalise line endings so Windows, Linux (Docker/CI) and macOS agree.
+* text=auto eol=lf
+
+# Windows-only scripts must keep CRLF to run in cmd/PowerShell.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Shell scripts run inside Linux containers: LF is mandatory.
+*.sh text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary

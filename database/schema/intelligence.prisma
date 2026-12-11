@@ -1,0 +1,449 @@
+// Domain: Tractor Intelligence (technical profile of a tractor: series, filters and part numbers, oil and coolant, maintenance).
+// See docs/TRACTOR_INTELLIGENCE.md. Data comes from three supplied workbooks (see database/seeds/data/tractor-intelligence/)
+// and from admins; every imported row records its source file, worksheet and row, and starts UNVERIFIED.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+/// Whether a person has checked a record against the manufacturer's own documents. Imports never overwrite VERIFIED rows.
+enum VerificationStatus {
+  UNVERIFIED
+  NEEDS_REVIEW
+  VERIFIED
+
+  @@map("verification_status")
+}
+
+enum ImportRunStatus {
+  COMPLETED
+  COMPLETED_WITH_ISSUES
+  FAILED
+
+  @@map("import_run_status")
+}
+
+enum ImportIssueSeverity {
+  INFO
+  WARNING
+  ERROR
+
+  @@map("import_issue_severity")
+}
+
+/// How surely a tractor model in a spreadsheet row was tied to a model in our catalogue. Only EXACT is "listed for this
+/// model"; FAMILY ("575 DI" listed, the tractor is "575 DI XP Plus") and GROUP ("All DI models") always need checking.
+enum ModelMatchTier {
+  EXACT
+  FAMILY
+  GROUP
+  UNMATCHED
+
+  @@map("model_match_tier")
+}
+
+enum PartReferenceKind {
+  OEM
+  AFTERMARKET
+  INTERCHANGE
+
+  @@map("part_reference_kind")
+}
+
+enum FilterCategory {
+  ENGINE_OIL
+  FUEL
+  HYDRAULIC
+  AIR
+  KIT
+
+  @@map("filter_category")
+}
+
+enum FluidKind {
+  ENGINE_OIL
+  TRANSMISSION_HYDRAULIC_OIL
+  GEAR_OIL
+  STEERING_OIL
+  COOLANT
+
+  @@map("fluid_kind")
+}
+
+enum MaintenanceTask {
+  ENGINE_OIL_CHANGE
+  OIL_FILTER
+  FUEL_FILTER
+  HYDRAULIC_OIL
+  HYDRAULIC_FILTER
+  AIR_FILTER
+  GEAR_OIL
+  STEERING_OIL
+  COOLANT
+  INSPECTION
+
+  @@map("maintenance_task")
+}
+
+enum HourSource {
+  CUSTOMER
+  MECHANIC
+  ADMIN
+
+  @@map("hour_source")
+}
+
+/// One run of an import (a file read, row by row). A dry run changes nothing but is recorded like any other.
+model ImportRun {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  /// BRANDS_MODELS, FILTERS or FLUIDS: which kind of workbook it was.
+  dataset         String
+  sourceFile      String          @map("source_file")
+  sourceSha256    String          @map("source_sha256")
+  status          ImportRunStatus
+  dryRun          Boolean         @default(false) @map("dry_run")
+  actorUserId     String?         @map("actor_user_id") @db.Uuid
+  rowsRead        Int             @default(0) @map("rows_read")
+  created         Int             @default(0)
+  updated         Int             @default(0)
+  unchanged       Int             @default(0)
+  skippedVerified Int             @default(0) @map("skipped_verified")
+  issueCount      Int             @default(0) @map("issue_count")
+  startedAt       DateTime        @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?       @map("finished_at") @db.Timestamptz(6)
+
+  // relations
+  actor User? @relation("ImportRunActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  // back-relations
+  sheets               ImportRunSheet[]
+  issues               ImportIssue[]
+  tractorSeries        TractorSeries[]
+  tractorModels        TractorModel[]
+  filterEntries        FilterEntry[]
+  fluidGroups          FluidGroup[]
+  maintenanceSchedules MaintenanceSchedule[]
+
+  @@index([startedAt])
+  @@index([actorUserId])
+  @@map("import_runs")
+}
+
+/// What was found on each worksheet: so "all worksheets and records were processed" can be checked, not assumed.
+model ImportRunSheet {
+  id           String @id @default(uuid(7)) @db.Uuid
+  runId        String @map("run_id") @db.Uuid
+  sheet        String
+  /// Rows the sheet declares (including empty ones), rows with content, and rows that became records.
+  rowsDeclared Int    @map("rows_declared")
+  rowsWithData Int    @map("rows_with_data")
+  rowsImported Int    @map("rows_imported")
+  /// What the sheet is used for: DATA (becomes records), CROSS_CHECK (compared with the data rows), or IGNORED.
+  role         String
+
+  run ImportRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@map("import_run_sheets")
+}
+
+model ImportIssue {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  runId     String              @map("run_id") @db.Uuid
+  sheet     String
+  rowNumber Int?                @map("row_number")
+  severity  ImportIssueSeverity
+  code      String
+  message   String
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  run ImportRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, severity])
+  @@map("import_issues")
+}
+
+/// A product family inside a brand ("XP Plus / SP Plus", "Arjun / Novo / OJA"), with the horsepower range and the drive
+/// types the source lists for it. Models belong to a series.
+model TractorSeries {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  brandId            String             @map("brand_id") @db.Uuid
+  name               String
+  hpMin              Decimal?           @map("hp_min") @db.Decimal(5, 1)
+  hpMax              Decimal?           @map("hp_max") @db.Decimal(5, 1)
+  /// The drive types exactly as the source writes them ("2WD / 4WD"), and the same thing as two flags for the apps.
+  driveTypes         String?            @map("drive_types")
+  offers2wd          Boolean            @default(false) @map("offers_2wd")
+  offers4wd          Boolean            @default(false) @map("offers_4wd")
+  segment            String?
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  isActive           Boolean            @default(true) @map("is_active")
+  sourceFile         String?            @map("source_file")
+  sourceSheet        String?            @map("source_sheet")
+  sourceRow          Int?               @map("source_row")
+  importRunId        String?            @map("import_run_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  brand     TractorBrand @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  importRun ImportRun?   @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+
+  models TractorModel[]
+
+  @@unique([brandId, name])
+  @@index([importRunId])
+  @@map("tractor_series")
+}
+
+/// One filter (or kit) row of the interchange price list: which tractors, what kind, the part numbers, the approximate
+/// price and the service note. The original text of every cell is kept; the parsed part numbers are in
+/// `filter_part_references` and the tractors in `filter_fitments`. The matching `SparePart` is what an estimate line uses.
+model FilterEntry {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  brandId            String?            @map("brand_id") @db.Uuid
+  /// "Universal" rows have no brand.
+  brandText          String             @map("brand_text")
+  modelsText         String             @map("models_text")
+  /// Anything in brackets in the model cell ("Dry Air Type", "Old & New Model"): a condition on the fitment.
+  modelsQualifier    String?            @map("models_qualifier")
+  category           FilterCategory
+  categoryText       String             @map("category_text")
+  typeText           String?            @map("type_text")
+  oemText            String?            @map("oem_text")
+  aftermarketText    String?            @map("aftermarket_text")
+  interchangeText    String?            @map("interchange_text")
+  /// Approximate retail price in rupees, as the source lists it. Never a quotation.
+  approxPrice        Decimal?           @map("approx_price") @db.Decimal(12, 2)
+  /// The source's "Service Interval & Fitment Notes" cell, whole.
+  notesText          String?            @map("notes_text")
+  intervalHoursMin   Int?               @map("interval_hours_min")
+  intervalHoursMax   Int?               @map("interval_hours_max")
+  sparePartId        String?            @unique @map("spare_part_id") @db.Uuid
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  verificationNote   String?            @map("verification_note")
+  verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(6)
+  verifiedById       String?            @map("verified_by_id") @db.Uuid
+  isActive           Boolean            @default(true) @map("is_active")
+  sourceFile         String?            @map("source_file")
+  sourceSheet        String?            @map("source_sheet")
+  sourceRow          Int?               @map("source_row")
+  importRunId        String?            @map("import_run_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  brand      TractorBrand? @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  sparePart  SparePart?    @relation(fields: [sparePartId], references: [id], onDelete: SetNull)
+  verifiedBy User?         @relation("FilterEntryVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  importRun  ImportRun?    @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+
+  references FilterPartReference[]
+  fitments   FilterFitment[]
+
+  @@index([brandId, category])
+  @@index([importRunId])
+  @@index([verifiedById])
+  @@map("filter_entries")
+}
+
+/// One part number from a filter row: the maker's own (OEM), a Uno Minda or Bosch number, or an interchange number from
+/// another brand. `rawText` is the piece of the cell it came from, so nothing is lost by the parsing.
+model FilterPartReference {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  entryId     String            @map("entry_id") @db.Uuid
+  kind        PartReferenceKind
+  brand       String?
+  partNumber  String?           @map("part_number")
+  /// What the piece says when it is not a code ("DI Service Kit", "Mahindra Genuine").
+  description String?
+  /// A price written beside this one reference ("Satyam 3-Pc Kit (₹440)"), when there is one.
+  priceHint   Decimal?          @map("price_hint") @db.Decimal(12, 2)
+  /// Free text in brackets beside the reference ("Paper", "Spin").
+  note        String?
+  /// True when the source joined it to the previous one with " + " (the parts are used together as a set).
+  inSet       Boolean           @default(false) @map("in_set")
+  sequence    Int
+  rawText     String            @map("raw_text")
+
+  entry FilterEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([entryId, kind])
+  @@index([partNumber])
+  @@map("filter_part_references")
+}
+
+/// A tractor named in a filter row's model cell, and how well it was tied to our catalogue. `token` is the text as written.
+model FilterFitment {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  entryId        String         @map("entry_id") @db.Uuid
+  token          String
+  tractorBrandId String?        @map("tractor_brand_id") @db.Uuid
+  tractorModelId String?        @map("tractor_model_id") @db.Uuid
+  tier           ModelMatchTier
+  /// Set by a person who linked an unmatched token by hand (the import never sets it).
+  isManual       Boolean        @default(false) @map("is_manual")
+  note           String?
+
+  entry        FilterEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tractorBrand TractorBrand? @relation(fields: [tractorBrandId], references: [id], onDelete: Cascade)
+  tractorModel TractorModel? @relation(fields: [tractorModelId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
+  @@index([tractorModelId, tier])
+  @@index([tractorBrandId])
+  @@map("filter_fitments")
+}
+
+/// One row of the oil and coolant chart: a group of models that share the same fluids. The amounts per fluid are in
+/// `fluid_capacities`; the models in `fluid_group_models`.
+model FluidGroup {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  brandText          String             @map("brand_text")
+  modelsText         String             @map("models_text")
+  modelsQualifier    String?            @map("models_qualifier")
+  /// "Service Interval & Technical Notes", whole.
+  notesText          String?            @map("notes_text")
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  verificationNote   String?            @map("verification_note")
+  verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(6)
+  verifiedById       String?            @map("verified_by_id") @db.Uuid
+  isActive           Boolean            @default(true) @map("is_active")
+  sourceFile         String?            @map("source_file")
+  sourceSheet        String?            @map("source_sheet")
+  sourceRow          Int?               @map("source_row")
+  importRunId        String?            @map("import_run_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  verifiedBy User?      @relation("FluidGroupVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  importRun  ImportRun? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+
+  capacities FluidCapacity[]
+  models     FluidGroupModel[]
+
+  @@index([importRunId])
+  @@index([verifiedById])
+  @@map("fluid_groups")
+}
+
+model FluidGroupModel {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  groupId        String         @map("group_id") @db.Uuid
+  token          String
+  tractorBrandId String?        @map("tractor_brand_id") @db.Uuid
+  tractorModelId String?        @map("tractor_model_id") @db.Uuid
+  tier           ModelMatchTier
+  isManual       Boolean        @default(false) @map("is_manual")
+  note           String?
+
+  group        FluidGroup    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  tractorBrand TractorBrand? @relation(fields: [tractorBrandId], references: [id], onDelete: Cascade)
+  tractorModel TractorModel? @relation(fields: [tractorModelId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@index([tractorModelId, tier])
+  @@index([tractorBrandId])
+  @@map("fluid_group_models")
+}
+
+/// How much of one fluid a model group takes, with its grade. A blank number means "the source gives none", never zero.
+model FluidCapacity {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  groupId          String    @map("group_id") @db.Uuid
+  kind             FluidKind
+  /// "Manual" and "power" steering are two lines of the same kind, told apart by `label`.
+  label            String?
+  gradeText        String?   @map("grade_text")
+  litresMin        Decimal?  @map("litres_min") @db.Decimal(6, 2)
+  litresMax        Decimal?  @map("litres_max") @db.Decimal(6, 2)
+  /// True for "Air-cooled (no coolant)": there is nothing to fill.
+  notApplicable    Boolean   @default(false) @map("not_applicable")
+  /// Taken from the notes cell only where it states an interval for this very fluid.
+  intervalHoursMin Int?      @map("interval_hours_min")
+  intervalHoursMax Int?      @map("interval_hours_max")
+  rawText          String    @map("raw_text")
+  sequence         Int
+
+  group FluidGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, kind])
+  @@map("fluid_capacities")
+}
+
+/// The general rule for one kind of service ("engine oil: every 250 to 300 hours"), from the schedule sheets. A model group's
+/// own interval (in `fluid_capacities`) takes precedence for fluids.
+model MaintenanceSchedule {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  task               MaintenanceTask    @unique
+  label              String
+  /// Recommended grade or specification (fluids).
+  gradeText          String?            @map("grade_text")
+  intervalHoursMin   Int?               @map("interval_hours_min")
+  intervalHoursMax   Int?               @map("interval_hours_max")
+  intervalMonths     Int?               @map("interval_months")
+  intervalText       String?            @map("interval_text")
+  /// "Important Workshop & Maintenance Rules".
+  ruleText           String?            @map("rule_text")
+  /// "Critical Fitment Check Before Buying" (filters).
+  fitmentCheck       String?            @map("fitment_check")
+  crossReference     String?            @map("cross_reference")
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  verificationNote   String?            @map("verification_note")
+  verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(6)
+  verifiedById       String?            @map("verified_by_id") @db.Uuid
+  sourceFile         String?            @map("source_file")
+  sourceSheet        String?            @map("source_sheet")
+  sourceRow          Int?               @map("source_row")
+  importRunId        String?            @map("import_run_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  verifiedBy User?      @relation("MaintenanceScheduleVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  importRun  ImportRun? @relation(fields: [importRunId], references: [id], onDelete: SetNull)
+
+  @@index([importRunId])
+  @@index([verifiedById])
+  @@map("maintenance_schedules")
+}
+
+/// Every engine-hour reading of a tractor: who gave it and when. `tractors.engine_hours` holds the latest.
+model TractorHourReading {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  tractorId    String     @map("tractor_id") @db.Uuid
+  hours        Decimal    @db.Decimal(9, 1)
+  source       HourSource
+  recordedById String?    @map("recorded_by_id") @db.Uuid
+  bookingId    String?    @map("booking_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tractor    Tractor  @relation(fields: [tractorId], references: [id], onDelete: Cascade)
+  recordedBy User?    @relation("HourReadingRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  booking    Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([tractorId, createdAt])
+  @@index([recordedById])
+  @@index([bookingId])
+  @@map("tractor_hour_readings")
+}
+
+/// Service history of one tractor: one row per task done or component replaced, from a job (bookingId set) or entered by hand.
+model TractorServiceRecord {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  tractorId    String           @map("tractor_id") @db.Uuid
+  bookingId    String?          @map("booking_id") @db.Uuid
+  task         MaintenanceTask?
+  description  String
+  partNumber   String?          @map("part_number")
+  sparePartId  String?          @map("spare_part_id") @db.Uuid
+  performedOn  DateTime         @map("performed_on") @db.Date
+  engineHours  Decimal?         @map("engine_hours") @db.Decimal(9, 1)
+  recordedById String?          @map("recorded_by_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tractor    Tractor    @relation(fields: [tractorId], references: [id], onDelete: Cascade)
+  booking    Booking?   @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  sparePart  SparePart? @relation(fields: [sparePartId], references: [id], onDelete: SetNull)
+  recordedBy User?      @relation("ServiceRecordRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([tractorId, performedOn])
+  @@index([bookingId])
+  @@index([sparePartId])
+  @@index([recordedById])
+  @@map("tractor_service_records")
+}

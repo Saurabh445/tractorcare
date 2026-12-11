@@ -1,0 +1,253 @@
+// Domain: parts. See docs/DATABASE_DESIGN.md.
+// Naming: every multi-word field needs @map("snake_case") and every model/enum an @@map (npm run check:schema).
+
+enum PartsUsageStatus {
+  PROPOSED
+  APPROVED
+  INSTALLED
+  REJECTED
+  FLAGGED
+
+  @@map("parts_usage_status")
+}
+
+enum ApprovalBasis {
+  QUOTATION
+  ADDITIONAL_APPROVAL
+  EMERGENCY_OVERRIDE
+
+  @@map("approval_basis")
+}
+
+enum PartSource {
+  MECHANIC_SOURCED
+  PLATFORM_SOURCED
+
+  @@map("part_source")
+}
+
+enum InventoryMovementKind {
+  PURCHASE_IN
+  ISSUED_TO_JOB
+  ADJUSTMENT
+  RETURN
+
+  @@map("inventory_movement_kind")
+}
+
+model PartCategory {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // back-relations
+  spareParts SparePart[]
+
+  @@map("part_categories")
+}
+
+model SparePart {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  categoryId     String?   @map("category_id") @db.Uuid
+  name           String
+  brand          String?
+  partNumber     String?   @map("part_number")
+  unit           String    @default("pcs")
+  referencePrice Decimal?  @map("reference_price") @db.Decimal(12, 2)
+  taxRateId      String?   @map("tax_rate_id") @db.Uuid
+  hsnCode        String?   @map("hsn_code")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  // relations
+  category PartCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  taxRate  TaxRate?      @relation(fields: [taxRateId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  inventories         Inventory[]
+  purchaseRecordItems PurchaseRecordItem[]
+  partsUsages         PartsUsage[]
+  quotationItems      QuotationItem[]
+  fitments            SparePartFitment[]
+  campaigns           NotificationCampaign[]
+  filterEntry         FilterEntry?
+  serviceRecords      TractorServiceRecord[]
+
+  @@index([categoryId])
+  @@index([taxRateId])
+  @@map("spare_parts")
+}
+
+model Supplier {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  name      String
+  contact   String?
+  phone     String?
+  address   String?
+  gstin     String?
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  // back-relations
+  inventories     Inventory[]
+  purchaseRecords PurchaseRecord[]
+  partsUsages     PartsUsage[]
+
+  @@map("suppliers")
+}
+
+model Inventory {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  sparePartId    String   @map("spare_part_id") @db.Uuid
+  supplierId     String?  @map("supplier_id") @db.Uuid
+  location       String?
+  quantityOnHand Decimal  @default(0) @map("quantity_on_hand") @db.Decimal(12, 3)
+  reorderLevel   Decimal? @map("reorder_level") @db.Decimal(12, 3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  sparePart SparePart @relation(fields: [sparePartId], references: [id], onDelete: Restrict)
+  supplier  Supplier? @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+
+  // back-relations
+  inventoryMovements InventoryMovement[]
+
+  @@index([sparePartId])
+  @@index([supplierId])
+  @@map("inventory")
+}
+
+model InventoryMovement {
+  id               String                @id @default(uuid(7)) @db.Uuid
+  inventoryId      String                @map("inventory_id") @db.Uuid
+  kind             InventoryMovementKind
+  quantity         Decimal               @db.Decimal(12, 3)
+  partsUsageId     String?               @map("parts_usage_id") @db.Uuid
+  purchaseRecordId String?               @map("purchase_record_id") @db.Uuid
+  actorUserId      String?               @map("actor_user_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  inventory      Inventory       @relation(fields: [inventoryId], references: [id], onDelete: Restrict)
+  partsUsage     PartsUsage?     @relation(fields: [partsUsageId], references: [id], onDelete: Restrict)
+  purchaseRecord PurchaseRecord? @relation(fields: [purchaseRecordId], references: [id], onDelete: Restrict)
+  actorUser      User?           @relation("InventoryMovementActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([inventoryId, createdAt])
+  @@index([partsUsageId])
+  @@index([purchaseRecordId])
+  @@map("inventory_movements")
+}
+
+model PurchaseRecord {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  supplierId        String   @map("supplier_id") @db.Uuid
+  supplierInvoiceNo String?  @map("supplier_invoice_no")
+  purchasedOn       DateTime @map("purchased_on") @db.Date
+  total             Decimal  @db.Decimal(12, 2)
+  invoiceFileId     String?  @map("invoice_file_id") @db.Uuid
+  createdById       String?  @map("created_by_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  invoiceFile File?    @relation("PurchaseInvoiceFile", fields: [invoiceFileId], references: [id], onDelete: Restrict)
+  createdBy   User?    @relation("PurchaseRecordCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  // back-relations
+  inventoryMovements  InventoryMovement[]
+  purchaseRecordItems PurchaseRecordItem[]
+
+  @@index([supplierId])
+  @@index([invoiceFileId])
+  @@map("purchase_records")
+}
+
+model PurchaseRecordItem {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  purchaseRecordId String   @map("purchase_record_id") @db.Uuid
+  sparePartId      String   @map("spare_part_id") @db.Uuid
+  quantity         Decimal  @db.Decimal(12, 3)
+  unitCost         Decimal  @map("unit_cost") @db.Decimal(12, 2)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // relations
+  purchaseRecord PurchaseRecord @relation(fields: [purchaseRecordId], references: [id], onDelete: Cascade)
+  sparePart      SparePart      @relation(fields: [sparePartId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseRecordId])
+  @@index([sparePartId])
+  @@map("purchase_record_items")
+}
+
+model PartsUsage {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  jobRecordId      String           @map("job_record_id") @db.Uuid
+  sparePartId      String?          @map("spare_part_id") @db.Uuid
+  nameSnapshot     String           @map("name_snapshot")
+  categorySnapshot String?          @map("category_snapshot")
+  brand            String?
+  quantity         Decimal          @db.Decimal(12, 3)
+  unitPrice        Decimal          @map("unit_price") @db.Decimal(12, 2)
+  source           PartSource
+  supplierId       String?          @map("supplier_id") @db.Uuid
+  supplierName     String?          @map("supplier_name")
+  status           PartsUsageStatus @default(PROPOSED)
+  approvalBasis    ApprovalBasis?   @map("approval_basis")
+  quotationItemId  String?          @map("quotation_item_id") @db.Uuid
+  flagReason       String?          @map("flag_reason")
+  addedById        String           @map("added_by_id") @db.Uuid
+  installedAt      DateTime?        @map("installed_at") @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  jobRecord     JobRecord      @relation(fields: [jobRecordId], references: [id], onDelete: Restrict)
+  sparePart     SparePart?     @relation(fields: [sparePartId], references: [id], onDelete: Restrict)
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  quotationItem QuotationItem? @relation(fields: [quotationItemId], references: [id], onDelete: Restrict)
+  addedBy       User           @relation("PartsUsageAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+
+  // back-relations
+  attachments        Attachment[]
+  invoiceItems       InvoiceItem[]
+  inventoryMovements InventoryMovement[]
+
+  @@index([jobRecordId, status])
+  @@index([sparePartId])
+  @@index([supplierId])
+  @@index([quotationItemId])
+  @@map("parts_usage")
+}
+
+/// Which tractors a spare part fits: every variant of a model, or one variant. Exactly one of the two is set
+/// (a CHECK in the hand-written migration enforces that).
+model SparePartFitment {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  sparePartId      String   @map("spare_part_id") @db.Uuid
+  tractorModelId   String?  @map("tractor_model_id") @db.Uuid
+  tractorVariantId String?  @map("tractor_variant_id") @db.Uuid
+  /// Where on the tractor it goes, for example "front brake" or "engine".
+  position         String?
+  notes            String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  sparePart      SparePart       @relation(fields: [sparePartId], references: [id], onDelete: Cascade)
+  tractorModel   TractorModel?   @relation(fields: [tractorModelId], references: [id], onDelete: Cascade)
+  tractorVariant TractorVariant? @relation(fields: [tractorVariantId], references: [id], onDelete: Cascade)
+
+  @@index([sparePartId])
+  @@index([tractorModelId])
+  @@index([tractorVariantId])
+  @@map("spare_part_fitments")
+}

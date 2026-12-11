@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Marks this folder as ES modules so the seed scripts (top-level await, .js import suffixes) run the same way as the backend. Not a workspace; it has no dependencies of its own."
+}
