@@ -17,6 +17,7 @@ import 'features/tractor_details_screen.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.listen(howItWorksPendingProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
   final router = GoRouter(
     refreshListenable: refresh,
@@ -28,12 +29,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         return here == '/splash' ? null : '/splash';
       }
       if (s is SessionSignedOut) return here == '/login' ? null : '/login';
-      return (here == '/login' || here == '/splash') ? '/' : null;
+      // After an account's first sign-in on this phone, the guide comes before the home screen.
+      if (ref.read(howItWorksPendingProvider)) return here == '/how-it-works' ? null : '/how-it-works';
+      return (here == '/login' || here == '/splash' || here == '/how-it-works') ? '/' : null;
     },
     routes: [
       GoRoute(
         path: '/splash',
         builder: (c, s) => SessionGate(state: ref.read(sessionProvider)),
+      ),
+      // The "How it works" guide after an account's first sign-in (later it opens from Help & Support).
+      GoRoute(
+        path: '/how-it-works',
+        builder: (c, s) => HowItWorksScreen(onDone: () => ref.read(howItWorksPendingProvider.notifier).done()),
       ),
       GoRoute(
         path: '/login',
@@ -148,8 +156,8 @@ class MechanicApp extends ConsumerWidget {
   }
 }
 
-/// The bottom navigation. It asks the server for new notifications every few seconds on every tab (there is no push
-/// yet) and shows how many are unread on the Home tab, so a new assignment is noticed wherever the mechanic is.
+/// The bottom navigation. It asks the server for new notifications every few seconds on every tab (and push reaches a
+/// closed app when the build has the Firebase values) and shows how many are unread on the Home tab, so a new assignment is noticed wherever the mechanic is.
 class MechanicShell extends ConsumerStatefulWidget {
   const MechanicShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -182,7 +190,11 @@ class _MechanicShellState extends ConsumerState<MechanicShell> {
   Widget build(BuildContext context) {
     final shell = widget.shell;
     final unread = ref.watch(notificationsProvider).value?.unreadCount ?? 0;
-    return Scaffold(
+    return PushBridge(
+      onOpenBooking: (id) => context.push('/jobs/$id'),
+      // News while the app is open: the job list changes too.
+      onMessage: () => ref.invalidate(jobsProvider('active')),
+      child: Scaffold(
       body: shell,
       // A hairline above the bar instead of a shadow.
       bottomNavigationBar: DecoratedBox(
@@ -229,6 +241,7 @@ class _MechanicShellState extends ConsumerState<MechanicShell> {
         ],
       ),
       ),
+    ),
     );
   }
 }

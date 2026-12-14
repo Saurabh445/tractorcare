@@ -17,6 +17,7 @@ import 'features/tractors_screen.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.listen(howItWorksPendingProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
   final router = GoRouter(
     refreshListenable: refresh,
@@ -28,12 +29,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         return here == '/splash' ? null : '/splash';
       }
       if (s is SessionSignedOut) return here == '/login' ? null : '/login';
-      return (here == '/login' || here == '/splash') ? '/' : null;
+      // After an account's first sign-in on this phone, the guide comes before the home screen.
+      if (ref.read(howItWorksPendingProvider)) return here == '/how-it-works' ? null : '/how-it-works';
+      return (here == '/login' || here == '/splash' || here == '/how-it-works') ? '/' : null;
     },
     routes: [
       GoRoute(
         path: '/splash',
         builder: (c, s) => SessionGate(state: ref.read(sessionProvider)),
+      ),
+      // The "How it works" guide after an account's first sign-in (later it opens from Help & Support).
+      GoRoute(
+        path: '/how-it-works',
+        builder: (c, s) => HowItWorksScreen(onDone: () => ref.read(howItWorksPendingProvider.notifier).done()),
       ),
       GoRoute(
         path: '/login',
@@ -192,8 +200,11 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = _branchOf.indexOf(shell.currentIndex);
     // The poller asks the server for new notifications while the person is in the app, so the bell on the Home and
-    // Bookings screens counts a new one within seconds. (Push to a closed app needs Firebase: docs/NOTIFICATIONS.md.)
-    return NotificationsPoller(
+    // Bookings screens counts a new one within seconds. A closed app is reached by push, when the build has the
+    // Firebase values (docs/NOTIFICATIONS.md); tapping a push opens the booking.
+    return PushBridge(
+      onOpenBooking: (id) => context.push('/bookings/$id'),
+      child: NotificationsPoller(
       child: Scaffold(
         body: shell,
         // A hairline above the bar instead of a shadow.
@@ -240,6 +251,7 @@ class HomeShell extends StatelessWidget {
           ],
         ),
         ),
+      ),
       ),
     );
   }

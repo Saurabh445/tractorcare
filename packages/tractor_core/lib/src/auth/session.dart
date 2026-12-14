@@ -7,6 +7,8 @@ import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../api/token_store.dart';
 import '../models/models.dart';
+import '../push/push.dart';
+import 'guide_store.dart';
 
 /// Which of the two apps is running. Each app overrides [appRoleProvider] once, in `main`.
 enum AppRole { customer, mechanic }
@@ -144,7 +146,12 @@ class SessionController extends Notifier<SessionState> {
   Future<void> _adopt(Map<String, dynamic> session) async {
     final tokens = Map<String, dynamic>.from(session['tokens'] as Map);
     await _api.saveTokens(StoredTokens(accessToken: tokens['accessToken'] as String, refreshToken: tokens['refreshToken'] as String));
-    state = SessionSignedIn(AuthUser.fromJson(Map<String, dynamic>.from(session['user'] as Map)));
+    final user = AuthUser.fromJson(Map<String, dynamic>.from(session['user'] as Map));
+    // A fresh sign-in by an account that has not seen "How it works" on this phone opens the guide first. (Restoring
+    // a saved sign-in at app start never does: the guide is for the first sign-in, and it stays under Help.)
+    final seen = await ref.read(guideStoreProvider).seen(user.id);
+    ref.read(howItWorksPendingProvider.notifier).set(!seen);
+    state = SessionSignedIn(user);
   }
 
   /// Updates the name shown in the app after the profile changes.
@@ -160,12 +167,15 @@ class SessionController extends Notifier<SessionState> {
   }
 
   Future<void> signOut() async {
+    // Stop pushes to this phone first, while the session can still prove whose phone it is.
+    await PushDevice.unregister(_api);
     try {
       await _api.post('auth/logout');
     } on ApiException {
       // Signing out must always work, even offline: the tokens are dropped either way.
     }
     await _api.clearTokens();
+    ref.read(howItWorksPendingProvider.notifier).set(false);
     state = const SessionSignedOut();
   }
 

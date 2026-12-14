@@ -13,6 +13,7 @@ import '../i18n/i18n.dart';
 import '../models/models.dart';
 import '../theme/theme.dart';
 import '../tokens/tractorcare_tokens.dart';
+import '../ui/how_it_works.dart';
 import '../ui/brand.dart';
 import '../ui/photos.dart';
 import '../ui/widgets.dart';
@@ -612,6 +613,16 @@ class HelpSupportScreen extends ConsumerWidget {
               ),
             ]),
           ),
+          const SizedBox(height: TcSpace.xl),
+          ProfileMenuSection(title: tr('Getting started'), children: [
+            ProfileMenuTile(
+              key: const Key('support-how-it-works'),
+              icon: Icons.route_outlined,
+              title: tr('How it works'),
+              subtitle: mechanic ? tr('Getting jobs, doing the work and getting paid, step by step') : tr('Adding a tractor, booking and tracking a service, step by step'),
+              onTap: () => HowItWorksScreen.open(context),
+            ),
+          ]),
           const SizedBox(height: TcSpace.xl),
           ProfileMenuSection(title: tr('Contact us'), children: [
             ProfileMenuTile(

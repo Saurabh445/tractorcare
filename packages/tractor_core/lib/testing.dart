@@ -60,7 +60,7 @@ class FakeBackend implements HttpClientAdapter {
 
 /// A ProviderScope that runs [child] as the given app, talking to [backend] with an in-memory token store.
 /// Pass [signedIn] to start with tokens, so the app asks `auth/me` instead of showing the login screen.
-Widget testScope({required AppRole role, required FakeBackend backend, required Widget child, bool signedIn = false, Future<LatLng> Function()? gps, List<Override> overrides = const []}) {
+Widget testScope({required AppRole role, required FakeBackend backend, required Widget child, bool signedIn = false, Future<LatLng> Function()? gps, GuideStore? guideStore, List<Override> overrides = const []}) {
   // The sign-in scene loops forever; tests need screens that settle.
   TractorFieldScene.animationsEnabled = false;
   // No map tiles, GPS, secure storage or platform version in a widget test; every test starts in English.
@@ -78,6 +78,8 @@ Widget testScope({required AppRole role, required FakeBackend backend, required 
       languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
       locationFinderProvider.overrideWithValue(gps ?? () async => throw locationOff()),
       appVersionProvider.overrideWith((ref) async => '1.0.0 (1)'),
+      // Tests of other screens sign in straight to home; the guide's own tests pass [guideStore].
+      guideStoreProvider.overrideWithValue(guideStore ?? MemoryGuideStore(everythingSeen: true)),
       ...overrides,
     ],
     child: child,

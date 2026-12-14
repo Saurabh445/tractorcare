@@ -2,8 +2,8 @@
 
 Milestone M3 of `docs/AUDIT_AND_ROADMAP.md`. Every change to a booking that another person needs to know about becomes a
 **notification** for the right people: the customer, the mechanic on the job, and the admins who may act on it. Each of the
-three interfaces has a notification centre. **Push** (a message while the app is closed) is built on the server and switched
-off until a Firebase key exists; see [Push](#push-what-is-built-and-what-is-missing). Recommendations, maintenance reminders and
+three interfaces has a notification centre. **Push** (a message while the app is closed) is built on the server and in both apps, and switched
+off until a Firebase project exists; see [Push](#push-what-is-built-and-what-is-missing). Recommendations, maintenance reminders and
 messages written by admins use the same table: see `docs/RECOMMENDATIONS_AND_MESSAGING.md`.
 
 ## Who hears what
@@ -79,17 +79,35 @@ with `push_state = PENDING`; every 30 seconds the scheduler sends them to the pe
 `delivered_via = push` and `delivered_at`, and revokes a token Firebase says is gone. A person with no device is marked
 `NO_DEVICE`. Unit-tested with a fake Firebase (`push.service.spec.ts`).
 
-**Off until the owner provides:**
+**Built (apps, 2026-12-14):** `packages/tractor_core/lib/src/push/push.dart`. After sign-in, `PushBridge` (around the
+home shell of each app) asks Android 13+ for permission once, sends the phone's token to `PUT /me/devices` and keeps it
+current; sign-out calls `POST /me/devices/revoke` before ending the session. A push that arrives while the app is open
+refreshes the bell (the mechanic app also reloads its jobs); tapping a push opens the booking (customer
+`/bookings/:id`, mechanic `/jobs/:id`), except "job was given to another mechanic". Android shows them in the channel
+`tractorcare` ("Jobs and bookings", high importance, created in `MainActivity`) with a bell icon in brand green.
 
-| Needed from the owner | Why |
-|---|---|
-| A Firebase project (Cloud Messaging) | the push provider for Android and web (iOS would also need an Apple developer account) |
-| A service-account key file for the server | set `FCM_SERVICE_ACCOUNT_FILE=/path/key.json` in `.env` (never in the repository); the API log then says "push on" |
-| `google-services.json` for each Android app | the apps need it to get a device token |
+**Off until the owner sets up Firebase.** A build without the four values below behaves exactly as before (polling while
+open). No `google-services.json` and no Gradle plugin are needed: the values are passed at build time.
 
-**Still to do once those exist:** add `firebase_messaging` to both apps (the token goes to `PUT /me/devices` after sign-in and
-`POST /me/devices/revoke` on sign-out). Until then the apps ask the server every 10–15 seconds while open, and a closed app
-learns nothing until it is opened.
+1. At console.firebase.google.com create a project (Analytics not needed).
+2. Add two **Android apps** with package names `app.tractorcare.customer_app` and `app.tractorcare.mechanic_app`.
+   From each app's settings note the **App ID** (`1:…:android:…`). From Project settings → General note the
+   **Project ID** and the **Web API key**; from Cloud Messaging note the **Sender ID**. (These four identify the
+   project; they are not secrets, but keep them out of the repository anyway.)
+3. Project settings → Service accounts → **Generate new private key**. Save the JSON **outside the repository** and set
+   `FCM_SERVICE_ACCOUNT_FILE=<path to it>` in `.env`. Restart the API: the log says "Push enabled for Firebase project …".
+   This file is a secret.
+4. Build each app with its own App ID:
+
+   ```
+   flutter build apk --dart-define=API_BASE_URL=<api> --dart-define=FIREBASE_PROJECT_ID=<id> \
+     --dart-define=FIREBASE_SENDER_ID=<sender> --dart-define=FIREBASE_API_KEY=<key> --dart-define=FIREBASE_APP_ID=<this app's id>
+   ```
+
+5. Install, sign in, allow notifications, close the app, and assign a job from the dashboard: the mechanic's phone rings
+   within about 30 seconds (the server sends every 30 s).
+
+iOS (needs an Apple developer account and APNs key) and web push (needs a service worker and VAPID key) are not built.
 
 ## Tests
 
@@ -102,7 +120,8 @@ learns nothing until it is opened.
 
 ## Known limits
 
-- Delivery is by polling (up to 15 s late) and only while an app or the dashboard is open.
+- Without Firebase, delivery is by polling (up to 15 s late) and only while an app or the dashboard is open. With it,
+  Android phones get a push within about 30 s; the dashboard still polls.
 - No per-person preferences, no email or SMS, no quiet hours. Notifications are never deleted.
 - Only booking events notify. Reviews, complaints, refunds and mechanic verification will add their own types in M4.
 - The dashboard has no sound or desktop alert; the badge is the signal.

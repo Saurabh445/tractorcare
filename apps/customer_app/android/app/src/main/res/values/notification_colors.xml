@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand green (TcColors.primary) for the push message icon. -->
+    <color name="notification_green">#FF174B32</color>
+</resources>
