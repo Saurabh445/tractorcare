@@ -6,6 +6,7 @@ import 'package:tractor_core/tractor_core.dart';
 
 import '../data/models.dart';
 import '../data/providers.dart';
+import 'hours_screen.dart';
 
 class TractorsScreen extends ConsumerWidget {
   const TractorsScreen({super.key});
@@ -14,7 +15,7 @@ class TractorsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tractors = ref.watch(tractorsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('My tractors')),
+      appBar: AppBar(title: Text(tr('My tractors'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-tractor'),
         onPressed: () async {
@@ -23,7 +24,7 @@ class TractorsScreen extends ConsumerWidget {
           if (id != null && context.mounted) context.push('/tractors/$id');
         },
         icon: const Icon(Icons.add),
-        label: const Text('Add tractor'),
+        label: Text(tr('Add tractor')),
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -35,13 +36,13 @@ class TractorsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(tractorsProvider),
           builder: (list) => list.isEmpty
               ? ListView(
-                  children: const [
+                  children: [
                     SizedBox(
                       height: 320,
                       child: EmptyView(
                         icon: Icons.agriculture_outlined,
-                        title: 'No tractors yet',
-                        message: 'Add your tractor so the mechanic knows exactly what to bring.',
+                        title: tr('No tractors yet'),
+                        message: tr('Add your tractor so the mechanic knows exactly what to bring.'),
                       ),
                     ),
                   ],
@@ -64,7 +65,7 @@ class TractorsScreen extends ConsumerWidget {
                       trailing: FilledButton.tonal(
                         onPressed: () =>
                             context.push('/book?tractor=${list[i].id}'),
-                        child: const Text('Request'),
+                        child: Text(tr('Request')),
                       ),
                     ),
                   ),
@@ -123,7 +124,7 @@ class TractorCard extends StatelessWidget {
                       Text(details.join(' · '), style: t.bodySmall),
                     if (x.photoUrl == null)
                       Text(
-                        'No photo yet',
+                        tr('No photo yet'),
                         style: t.bodySmall?.copyWith(color: TcColors.warning),
                       ),
                   ],
@@ -232,8 +233,8 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
     if (y < 1950) return 'Check the year.';
     final age = now - y;
     return age == 0
-        ? 'Bought this year'
-        : 'About $age ${age == 1 ? 'year' : 'years'} old';
+        ? tr('Bought this year')
+        : (age == 1 ? tr('About 1 year old') : tr('About {age} years old', {'age': age}));
   }
 
   Future<void> _choosePhoto() async {
@@ -254,23 +255,29 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
     try {
       if (!_editing && !_other && _modelId == null) {
         throw ApiException(
-          message: 'Choose your tractor brand and model, or tap "My tractor is not listed".',
+          message: tr('Choose your tractor brand and model, or tap "My tractor is not listed".'),
         );
       }
       if (_other &&
           (_brandOther.text.trim().length < 2 ||
               _modelOther.text.trim().isEmpty)) {
-        throw ApiException(message: 'Enter the brand and model.');
+        throw ApiException(message: tr('Enter the brand and model.'));
       }
       final series = _selectedSeries(ref.read(brandsProvider).value);
       if (!_other && _modelId != null && series != null && series.asksDriveType && _driveType == null) {
-        throw ApiException(message: 'Choose 2WD or 4WD for your tractor.');
+        throw ApiException(message: tr('Choose 2WD or 4WD for your tractor.'));
       }
       final bought = _boughtYear.text.trim();
       if (bought.isNotEmpty &&
           (bought.length != 4 || int.tryParse(bought) == null)) {
         throw ApiException(
-          message: 'Enter the year you bought it as four digits, like 2022.',
+          message: tr('Enter the year you bought it as four digits, like 2022.'),
+        );
+      }
+      final hours = _hours.text.trim().isEmpty ? null : parseHours(_hours.text);
+      if (!_editing && _hours.text.trim().isNotEmpty && hours == null) {
+        throw ApiException(
+          message: tr('Enter the number on the hour meter, like 1250 or 1250.5.'),
         );
       }
       final body = <String, dynamic>{
@@ -287,8 +294,8 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
         if (_madeYear.text.trim().isNotEmpty)
           'manufacturingYear': int.tryParse(_madeYear.text.trim()),
         if (bought.isNotEmpty) 'purchaseYear': int.parse(bought),
-        if (_hours.text.trim().isNotEmpty)
-          'engineHours': double.tryParse(_hours.text.trim()),
+        if (!_editing && _hours.text.trim().isNotEmpty)
+          'engineHours': hours,
         if (_place.text.trim().isNotEmpty) 'locationLabel': _place.text.trim(),
         if (_position != null) ...{
           'lat': _position!.lat,
@@ -322,8 +329,8 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
       showSnack(
         context,
         photoProblem == null
-            ? 'Tractor saved.'
-            : 'Tractor saved, but the photo did not upload: $photoProblem Open the tractor to try again.',
+            ? tr('Tractor saved.')
+            : tr('Tractor saved, but the photo did not upload: {photoProblem} Open the tractor to try again.', {'photoProblem': photoProblem}),
         error: photoProblem != null,
       );
       context.pop(savedId);
@@ -357,9 +364,9 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
   Future<void> _remove() async {
     final sure = await confirmDialog(
       context,
-      title: 'Remove this tractor?',
-      message: 'Past bookings stay in your history. You cannot remove a tractor that has an open booking.',
-      confirmLabel: 'Remove',
+      title: tr('Remove this tractor?'),
+      message: tr('Past bookings stay in your history. You cannot remove a tractor that has an open booking.'),
+      confirmLabel: tr('Remove'),
       danger: true,
     );
     if (!sure || !mounted) return;
@@ -368,7 +375,7 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
       () => ref
           .read(apiClientProvider)
           .delete('customer/tractors/${widget.tractorId}'),
-      success: 'Tractor removed.',
+      success: tr('Tractor removed.'),
     );
     if (ok && mounted) {
       ref.invalidate(tractorsProvider);
@@ -403,7 +410,7 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                     children: [
                       Text(m.name, style: t.titleMedium),
                       if (m.horsepower != null)
-                        Text('${m.horsepower} hp', style: t.bodySmall),
+                        Text(tr('{horsepower} hp', {'horsepower': m.horsepower}), style: t.bodySmall),
                       if (m.nameNote != null)
                         Text(m.nameNote!, style: t.bodySmall),
                     ],
@@ -427,10 +434,10 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: TcSpace.md),
-        Text('2WD or 4WD?', style: t.titleSmall),
+        Text(tr('2WD or 4WD?'), style: t.titleSmall),
         const SizedBox(height: 4),
         Text(
-          'This model comes in both. The mechanic needs to know which yours is.',
+          tr('This model comes in both. The mechanic needs to know which yours is.'),
           style: t.bodySmall,
         ),
         const SizedBox(height: TcSpace.sm),
@@ -461,7 +468,7 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
         child: LinearProgressIndicator(),
       ),
       error: (e, _) => Text(
-        'Could not load the versions of this model. ${errorText(e)}',
+        tr('Could not load the versions of this model. {1}', {'1': errorText(e)}),
         style: t.bodySmall,
       ),
       data: (d) {
@@ -471,10 +478,10 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: TcSpace.md),
-            Text('Which version?', style: t.titleSmall),
+            Text(tr('Which version?'), style: t.titleSmall),
             const SizedBox(height: 4),
             Text(
-              'This tells the mechanic the exact engine, gearbox and parts.',
+              tr('This tells the mechanic the exact engine, gearbox and parts.'),
               style: t.bodySmall,
             ),
             const SizedBox(height: TcSpace.sm),
@@ -509,11 +516,11 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Edit tractor' : 'Add tractor'),
+        title: Text(_editing ? tr('Edit tractor') : tr('Add tractor')),
         actions: [
           if (_editing)
             IconButton(
-              tooltip: 'Remove tractor',
+              tooltip: tr('Remove tractor'),
               onPressed: _remove,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -530,9 +537,9 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
             if (found == null) {
               return tractors!.isLoading
                   ? const LoadingView()
-                  : const EmptyView(
+                  : EmptyView(
                       icon: Icons.agriculture_outlined,
-                      title: 'Tractor not found',
+                      title: tr('Tractor not found'),
                     );
             }
             _load(found, brandList);
@@ -561,7 +568,7 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
             padding: const EdgeInsets.all(TcSpace.lg),
             children: [
               if (!_other) ...[
-                Text('${step++}. Brand', style: t.titleMedium),
+                Text(tr('{1}. Brand', {'1': step++}), style: t.titleMedium),
                 const SizedBox(height: TcSpace.sm),
                 Wrap(
                   spacing: 8,
@@ -588,7 +595,7 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                 ),
                 if (showSeries) ...[
                   const SizedBox(height: TcSpace.xl),
-                  Text('${step++}. Series', style: t.titleMedium),
+                  Text(tr('{1}. Series', {'1': step++}), style: t.titleMedium),
                   const SizedBox(height: TcSpace.sm),
                   Wrap(
                     spacing: 8,
@@ -613,8 +620,8 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                       if (hasLoose)
                         ChoiceChip(
                           key: const Key('series-other'),
-                          label: const Text(
-                            'Other models',
+                          label: Text(
+                            tr('Other models'),
                             style: TextStyle(fontSize: 15),
                           ),
                           selected: _seriesId == _noSeries,
@@ -630,15 +637,15 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                   ),
                 ],
                 const SizedBox(height: TcSpace.xl),
-                Text('${step++}. Model', style: t.titleMedium),
+                Text(tr('{1}. Model', {'1': step++}), style: t.titleMedium),
                 const SizedBox(height: TcSpace.sm),
                 if (_brandId == null)
-                  Text('Choose a brand first.', style: t.bodySmall)
+                  Text(tr('Choose a brand first.'), style: t.bodySmall)
                 else if (showSeries && _seriesId == null)
-                  Text('Choose a series first.', style: t.bodySmall)
+                  Text(tr('Choose a series first.'), style: t.bodySmall)
                 else if (models.isEmpty)
                   Text(
-                    'No models are listed for this brand yet. Tap "My tractor is not listed".',
+                    tr('No models are listed for this brand yet. Tap "My tractor is not listed".'),
                     style: t.bodySmall,
                   )
                 else ...[
@@ -651,13 +658,13 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                 TextField(
                   controller: _brandOther,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Brand'),
+                  decoration: InputDecoration(labelText: tr('Brand')),
                 ),
                 const SizedBox(height: TcSpace.md),
                 TextField(
                   controller: _modelOther,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Model'),
+                  decoration: InputDecoration(labelText: tr('Model')),
                 ),
               ],
               Align(
@@ -666,8 +673,8 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                   onPressed: () => setState(() => _other = !_other),
                   child: Text(
                     _other
-                        ? 'Choose from the list'
-                        : 'My tractor is not listed',
+                        ? tr('Choose from the list')
+                        : tr('My tractor is not listed'),
                   ),
                 ),
               ),
@@ -675,12 +682,12 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'Tractors that are not listed have no saved specification, so our team may need to confirm details with you.',
+                    tr('Tractors that are not listed have no saved specification, so our team may need to confirm details with you.'),
                     style: t.bodySmall,
                   ),
                 ),
               const SizedBox(height: TcSpace.lg),
-              Text('${step++}. About your tractor', style: t.titleMedium),
+              Text(tr('{1}. About your tractor', {'1': step++}), style: t.titleMedium),
               const SizedBox(height: TcSpace.sm),
               TextField(
                 key: const Key('bought-year'),
@@ -689,55 +696,80 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 maxLength: 4,
                 decoration: InputDecoration(
-                  labelText: 'Year you bought it',
+                  labelText: tr('Year you bought it'),
                   hintText: '2022',
                   counterText: '',
-                  helperText: age ?? 'We work out how old it is from this.',
+                  helperText: age ?? tr('We work out how old it is from this.'),
                 ),
               ),
               const SizedBox(height: TcSpace.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _madeYear,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      maxLength: 4,
-                      decoration: const InputDecoration(
-                        labelText: 'Year made (optional)',
-                        counterText: '',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _hours,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Engine hours (optional)',
-                      ),
-                    ),
-                  ),
-                ],
+              TextField(
+                controller: _madeYear,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 4,
+                decoration: InputDecoration(
+                  labelText: tr('Year made (optional)'),
+                  counterText: '',
+                ),
               ),
+              const SizedBox(height: TcSpace.md),
+              // The hour-meter reading. On a new tractor it starts the reading history; afterwards it changes only through
+              // "Update tractor hours", which checks it and keeps every earlier reading.
+              if (!_editing)
+                TextField(
+                  key: const Key('tractor-hours'),
+                  controller: _hours,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: tr('Current Engine Hours (Hours)'),
+                    hintText: '1250',
+                    suffixText: 'h',
+                    helperText: tr(
+                      'The number on the tractor\'s hour meter, not how long you have owned or driven it.',
+                    ),
+                    helperMaxLines: 3,
+                  ),
+                )
+              else
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    key: const Key('tractor-hours-update'),
+                    leading: const Icon(Icons.speed, color: TcColors.primary),
+                    title: Text(tr('Engine hours')),
+                    subtitle: Text(
+                      _hours.text.isEmpty
+                          ? tr('No reading yet')
+                          : '${_hours.text} h',
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => context.push(
+                        '/hours?tractor=${widget.tractorId}',
+                      ),
+                      child: Text(tr('Update')),
+                    ),
+                  ),
+                ),
               const SizedBox(height: TcSpace.md),
               TextField(
                 controller: _registration,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Registration number (optional)',
-                  hintText: 'RJ14 AB 1234',
+                decoration: InputDecoration(
+                  labelText: tr('Registration number (optional)'),
+                  hintText: tr('RJ14 AB 1234'),
                 ),
               ),
               const SizedBox(height: TcSpace.xl),
-              Text('${step++}. Photos of your tractor', style: t.titleMedium),
+              Text(tr('{1}. Photos of your tractor', {'1': step++}), style: t.titleMedium),
               const SizedBox(height: 4),
               Text(
-                'Real photos of your own tractor help our team and the mechanic see what they are coming to. You can add more later from the tractor\'s profile.',
+                tr("Real photos of your own tractor help our team and the mechanic see what they are coming to. You can add more later from the tractor's profile."),
                 style: t.bodySmall,
               ),
               const SizedBox(height: TcSpace.sm),
@@ -760,19 +792,19 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                 icon: const Icon(Icons.add_a_photo_outlined),
                 label: Text(
                   _newPhoto != null || _savedPhoto != null
-                      ? 'Change photo'
-                      : 'Add a photo',
+                      ? tr('Change photo')
+                      : tr('Add a photo'),
                 ),
               ),
               const SizedBox(height: TcSpace.xl),
-              Text('${step++}. Where it is kept', style: t.titleMedium),
+              Text(tr('{1}. Where it is kept', {'1': step++}), style: t.titleMedium),
               const SizedBox(height: TcSpace.sm),
               TextField(
                 controller: _place,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Place',
-                  hintText: 'Home farm, Sikar',
+                decoration: InputDecoration(
+                  labelText: tr('Place'),
+                  hintText: tr('Home farm, Sikar'),
                 ),
               ),
               const SizedBox(height: TcSpace.sm),
@@ -792,8 +824,8 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                 ),
                 label: Text(
                   _position != null
-                      ? 'Location saved'
-                      : 'Use my current location as its place',
+                      ? tr('Location saved')
+                      : tr('Use my current location as its place'),
                 ),
               ),
               if (_error != null) ...[
@@ -817,7 +849,7 @@ class _TractorFormScreenState extends ConsumerState<TractorFormScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Save tractor'),
+                    : Text(tr('Save tractor')),
               ),
               const SizedBox(height: TcSpace.xl),
             ],

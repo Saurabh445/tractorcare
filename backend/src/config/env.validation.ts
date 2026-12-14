@@ -148,12 +148,22 @@ export class EnvironmentVariables {
   @Min(5)
   @Max(10080)
   MAINTENANCE_SCAN_MINUTES?: number;
+
+  /**
+   * Address search for the apps' location picker: the base URL of a Nominatim-compatible geocoder. Default: the public
+   * OpenStreetMap service (fine for development, limited to one request a second; run your own or use a paid provider in
+   * production). "off" disables address search; people can still use GPS or drop a pin on the map.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  GEOCODER_URL?: string;
 }
 
 function blankToUndefined(raw: Record<string, unknown>): Record<string, unknown> {
   // `FOO=` in a .env file arrives as an empty string; treat it as "not set" for the optional variables.
   const out = { ...raw };
-  for (const key of ['DEV_OTP_CODE', 'SUPER_ADMIN_EMAIL', 'SUPER_ADMIN_PASSWORD', 'FILE_STORAGE_DIR', 'GOOGLE_OAUTH_CLIENT_IDS', 'APPLE_CLIENT_IDS', 'FCM_SERVICE_ACCOUNT_FILE', 'MESSAGING_SCHEDULER', 'MAINTENANCE_SCAN_MINUTES']) {
+  for (const key of ['DEV_OTP_CODE', 'SUPER_ADMIN_EMAIL', 'SUPER_ADMIN_PASSWORD', 'FILE_STORAGE_DIR', 'GOOGLE_OAUTH_CLIENT_IDS', 'APPLE_CLIENT_IDS', 'FCM_SERVICE_ACCOUNT_FILE', 'MESSAGING_SCHEDULER', 'MAINTENANCE_SCAN_MINUTES', 'GEOCODER_URL']) {
     if (out[key] === '') delete out[key];
   }
   return out;

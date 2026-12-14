@@ -116,7 +116,7 @@ Things the Android build needed on this machine (each cost a failed build to fin
 - `kotlin.incremental=false` in each app's `android/gradle.properties`. The pub cache is on `C:` and the project on `D:`;
   Kotlin's incremental compiler cannot span two drive roots ("Could not close incremental caches").
 - Debug builds allow plain-http to the dev backend (`android/app/src/debug/AndroidManifest.xml`); release builds do not.
-- The launcher icon is still Flutter's default and the app names are "TractorCare" and "TractorCare Mechanic".
+- The launcher icon is still Flutter's default and the app names are "TractorMitra" and "TractorMitra Mechanic" (renamed from TractorCare on 2026-12-11; package ids stay app.tractorcare.*).
 
 ## How the dashboard talks to the API
 
@@ -358,3 +358,40 @@ refuses it, correctly) and that still holds the mechanic's slot, so choose anoth
 - The invoice issuer's legal details are unset until the owner provides them.
 - Application ids `app.tractorcare.*`, the `+91` default country code and the business time-zone offset (330 minutes) are
   placeholders.
+
+## Engine-hour readings and usage analytics
+
+Customers add hour-meter readings from Home ("Update Tractor Hours") and when adding a tractor. Mechanics record readings on jobs. Admins analyse the readings at `/usage`. Full design, rules and API: `docs/USAGE_ANALYTICS.md`.
+
+## Design deck "Next" features (2026-12-14)
+
+The UI/UX design deck (`TractorMitra_Complete_Platform_UI_UX_Design_Deck.pdf`) listed three "Next" features and one
+"proposed polish". All four are built; migration `20261214100000_feedback_checklist_meter_photo` (additive).
+
+| Feature | API | Customer app | Mechanic app | Dashboard |
+|---|---|---|---|---|
+| Owner rating after a job | `POST bookings/:id/review` (once, COMPLETED only; 1-5 stars, tags `ON_TIME`, `EXPLAINED_WORK`, `FAIR_PRICE`, `CLEAN_WORK`, `POLITE`, comment up to 500). `POST admin/bookings/:id/review/status` (`bookings.manage`) hides or shows it. Booking view: `review`, `canReview`, `mechanic.ratingCount`. | "How did it go?" card on a completed booking opens the feedback screen; the mechanic card shows "4.5 from 2 ratings". | "The customer's rating" card on the job (hidden ratings are not sent). | Booking page: stars, tags, comment, Hide / Show again. |
+| Inspection checklist | `PUT mechanic/jobs/:id/inspection` takes `checklist: [{ item, result: OK \| FIX \| REPLACE, note? }]` (max 40). Saving without `checklist` keeps the saved one. Stored in `job_records.inspection_checklist`. | "What the mechanic found" lists it, items needing work first. | "Inspection checklist" button while inspecting: 12 standard items + own items, OK / Fix / New per item; "Save and build the estimate (N items)" opens the estimate builder with a PART line per New and a LABOUR line per Fix (prices left to the mechanic). | Booking page, Inspection card. |
+| Meter photo with an hour reading | `POST customer/tractors/:id/hours/:readingId/photo` (raw JPEG/PNG/WebP, 6 MB, one per reading, only the person who gave the reading; 409 `METER_PHOTO_EXISTS`). Readings carry `photoUrl`. File is PRIVATE: the owner and admins can open it. | "Photo of meter" (optional) on Update tractor hours; sent after the reading is saved, with "Send the photo again" if it fails. History shows "Meter photo". | – | Usage tractor page and workspace panel link the photo. |
+| Step bar on a booking card | – (worked out from the status in the app; the booking screen still shows the exact 14 steps) | 14-segment bar on each booking card, not on cancelled ones. | – | – |
+
+Mechanic averages (`mechanics.rating_avg`, `rating_count`) are recomputed from visible reviews on every add, hide or
+show. Tests: `backend/test/deck-next-features.e2e-spec.ts`, `apps/customer_app/test/deck_features_test.dart`,
+`apps/mechanic_app/test/inspection_checklist_test.dart`.
+
+### Deck "Later" items (2026-12-14)
+
+- **Live map while the mechanic is on the way.** `PUT mechanic/jobs/:id/location { lat, lng, accuracyM? }`, only while the
+  booking is `EN_ROUTE` (else 409 `LOCATION_NOT_NEEDED`). Only the latest point is kept (`job_records.live_*`, migration
+  `20261214120000_live_mechanic_location`), never a trail, not audited per point, and cleared on arrival. The booking view
+  gives `job.liveLocation` only while `EN_ROUTE` and the point is under 15 minutes old. The mechanic app sends a point on
+  the first 6-second poll after setting off and then about every 30 seconds, **only while the job screen is open**
+  (no background location); it says so, and shows a warning when the phone cannot get a fix. Customer app: map card
+  (OpenStreetMap tiles, credit shown) with the mechanic, the farm pin, straight-line distance and the point's age.
+  Dashboard: a notice with "See where they are".
+- **Hour readings without internet.** A reading that fails for lack of network is kept on the phone
+  (`flutter_secure_storage`, key `tractorcare.pending_hour_readings`) with its `clientRef`, so a resend saves it once.
+  Home shows "Readings saved on your phone", tries on opening and every minute, and has "Send now". A reading the
+  server will only take with a check (unusual rise) or refuses stays with the reason: "Yes, save it" / "Remove it". The
+  meter photo is not kept offline (said on screen).
+- **More than one saved place** was already live (Profile > Saved places).

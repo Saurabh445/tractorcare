@@ -136,6 +136,19 @@ describe('a custom message', () => {
     await sender.post(`/admin/messaging/campaigns/${c.id}/cancel`, { reason: 'too late' }).expect(409); // already sent
   });
 
+  it('a refused push counts as failed until the app fetches the message', async () => {
+    const c = await create(custom({ audience: { customerIds: [bala.customerId] } }));
+    await sender.post(`/admin/messaging/campaigns/${c.id}/send`).expect(200);
+    const row = await prisma.notification.findFirstOrThrow({ where: { campaignId: c.id } });
+    expect(row.deliveredAt).toBeNull();
+    await prisma.notification.update({ where: { id: row.id }, data: { pushState: 'FAILED' } }); // what the push service records on a refusal
+    let stats = (await sender.get(`/admin/messaging/campaigns/${c.id}`).expect(200)).body.stats;
+    expect(stats).toMatchObject({ sent: 1, delivered: 0, failed: 1 });
+    await inbox(bala); // the app opens and fetches it after all
+    stats = (await sender.get(`/admin/messaging/campaigns/${c.id}`).expect(200)).body.stats;
+    expect(stats).toMatchObject({ sent: 1, delivered: 1, failed: 0 });
+  });
+
   it('scheduled for later: nothing goes out early; it can be edited, and cancelled before delivery', async () => {
     const later = new Date(Date.now() + 3 * 86_400_000);
     const c = await create(custom({ scheduledFor: later.toISOString(), title: 'Monsoon tips', category: 'SEASONAL', action: 'NONE' }));
@@ -253,6 +266,17 @@ describe('a recommendation', () => {
 });
 
 describe('maintenance suggestions', () => {
+  // The test database keeps suggestions from earlier runs, so read every page rather than trusting the first.
+  type Pending = { id: string; task: string; tractor: { id: string }; basis: string; due: string; title: string };
+  async function pendingFor(tractorId: string): Promise<Pending[]> {
+    const out: Pending[] = [];
+    for (let page = 1; page < 100; page++) {
+      const items = (await sender.get(`/admin/messaging/suggestions?status=PENDING&page=${page}`).expect(200)).body.items as Pending[];
+      out.push(...items.filter((x) => x.tractor.id === tractorId));
+      if (items.length === 0) break;
+    }
+    return out;
+  }
   let groupId: string;
   beforeAll(async () => {
     // The world model's own oil chart row: engine oil every 250 to 300 hours.
@@ -270,14 +294,13 @@ describe('maintenance suggestions', () => {
   it('the scan finds the job due from the tractor own rules; nothing reaches the customer before approval', async () => {
     const scan = (await sender.post('/admin/messaging/suggestions/scan').expect(200)).body;
     expect(scan.created).toBeGreaterThanOrEqual(1);
-    const list = (await sender.get('/admin/messaging/suggestions?status=PENDING').expect(200)).body.items as { id: string; task: string; tractor: { id: string }; basis: string; due: string; title: string }[];
-    const mine = list.filter((s) => s.tractor.id === alice.tractorId);
+    const mine = await pendingFor(alice.tractorId);
     expect(mine.map((s) => s.task)).toEqual(['ENGINE_OIL_CHANGE']);
     expect(mine[0]).toMatchObject({ basis: 'SUPPLIED_DATA', due: '1,250 hours' }); // the chart is unverified, and says so
     expect(mine[0]!.title).toContain('Engine oil change is due for your');
     expect((await inbox(alice)).items.some((n) => n.type === 'MAINTENANCE_REMINDER')).toBe(false);
     const rescan = (await sender.post('/admin/messaging/suggestions/scan').expect(200)).body;
-    expect((await sender.get('/admin/messaging/suggestions?status=PENDING').expect(200)).body.items.filter((s: { tractor: { id: string } }) => s.tractor.id === alice.tractorId)).toHaveLength(1);
+    expect(await pendingFor(alice.tractorId)).toHaveLength(1);
     expect(rescan.tractors).toBeGreaterThan(0);
 
     await sender.post('/admin/messaging/suggestions/approve', { ids: [mine[0]!.id] }).expect(403); // approval needs the permission

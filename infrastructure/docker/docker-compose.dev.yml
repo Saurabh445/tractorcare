@@ -1,4 +1,4 @@
-# TractorCare — local development stack.
+# TractorMitra — local development stack.
 #
 # Only PostgreSQL runs in Docker. The backend and admin run directly on the host
 # (hot reload, and the dev machine has limited RAM).

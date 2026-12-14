@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -116,7 +117,7 @@ class HeroBanner extends StatelessWidget {
   }
 }
 
-/// The TractorCare mark: a tractor in a square red tile, with the brand name beside or under it.
+/// The TractorMitra mark: a tractor in a square red tile, with the brand name beside or under it.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, required this.name, this.onDark = false, this.size = 40, this.tagline});
   final String name;
@@ -382,7 +383,7 @@ class ImageCreditsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Image credits')),
+      appBar: AppBar(title: Text(tr('Image credits'))),
       body: FutureBuilder<List<ImageCredit>>(
         future: ImageCredit.load(),
         builder: (context, snap) {
@@ -390,7 +391,7 @@ class ImageCreditsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(TcSpace.lg),
             children: [
-              Text('The photographs in this app are openly licensed. Thank you to their authors.', style: t.bodyMedium),
+              Text(tr('The photographs in this app are openly licensed. Thank you to their authors.'), style: t.bodyMedium),
               const SizedBox(height: TcSpace.lg),
               for (final c in snap.data!)
                 Padding(
@@ -408,7 +409,7 @@ class ImageCreditsScreen extends StatelessWidget {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(c.shows, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                               const SizedBox(height: 2),
-                              Text('By ${c.author} · ${c.licence}', style: t.bodySmall),
+                              Text(tr('By {author} · {licence}', {'author': c.author, 'licence': c.licence}), style: t.bodySmall),
                               Text(c.changes, style: t.bodySmall?.copyWith(fontSize: 12)),
                             ]),
                           ),
@@ -481,8 +482,8 @@ class ImageCreditsTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: const Icon(Icons.photo_library_outlined, color: TcColors.primary),
-        title: const Text('Image credits'),
-        subtitle: const Text('Who took the photographs in this app'),
+        title: Text(tr('Image credits')),
+        subtitle: Text(tr('Who took the photographs in this app')),
         trailing: const Icon(Icons.chevron_right),
       ),
     );

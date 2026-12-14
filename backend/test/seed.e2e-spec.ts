@@ -158,7 +158,7 @@ describe('reference-data seed', () => {
       // dispatch.mode is an owner decision (manual assignment for the first version), not a stand-in value.
       expect(settings.filter((s) => s.key !== 'dispatch.mode').every((s) => s.isProvisional)).toBe(true);
       expect(settings.every((s) => s.description && s.description.length > 0)).toBe(true);
-      expect((await tx.platformSetting.findUniqueOrThrow({ where: { key: 'brand.name' } })).value).toBe('TractorCare');
+      expect((await tx.platformSetting.findUniqueOrThrow({ where: { key: 'brand.name' } })).value).toBe('TractorMitra');
       expect((await tx.platformSetting.findUniqueOrThrow({ where: { key: 'dispatch.offer_ttl_seconds' } })).value).toBe(120);
 
       const rule = await tx.commissionRule.findFirstOrThrow();

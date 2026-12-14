@@ -15,9 +15,11 @@ const NAV: { href: string; label: string; icon: IconName; permission?: string; s
   { href: '/bookings', label: 'Bookings', icon: 'calendar', permission: 'bookings.read' },
   { href: '/mechanics', label: 'Mechanics', icon: 'wrench', permission: 'mechanics.read' },
   { href: '/customers', label: 'Customers', icon: 'users', permission: 'customers.read' },
+  { href: '/support', label: 'Support & complaints', icon: 'chat', permission: 'support.read' },
   { href: '/catalogue', label: 'Services & prices', icon: 'tag', permission: 'catalogue.read' },
   { href: '/tractors', label: 'Tractor catalogue', icon: 'tractor', permission: 'catalogue.read' },
   { href: '/intelligence', label: 'Tractor Intelligence', icon: 'sparkles', permission: 'catalogue.read' },
+  { href: '/usage', label: 'Usage Analytics', icon: 'gauge', permission: 'reports.view' },
   { href: '/invoices', label: 'Invoices', icon: 'invoice', permission: 'invoices.read' },
   { href: '/payments', label: 'Payments', icon: 'card', permission: 'payments.read' },
   { href: '/settlements', label: 'Settlements', icon: 'wallet', permission: 'settlements.read' },
@@ -49,7 +51,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const items = NAV.filter(can);
   const active = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
-  const brand = config.data?.brandName ?? 'TractorCare';
+  const brand = config.data?.brandName ?? 'TractorMitra';
   return (
     <div className="min-h-screen md:flex">
       <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 md:hidden">

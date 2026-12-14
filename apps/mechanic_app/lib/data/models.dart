@@ -82,9 +82,11 @@ class MechanicProfile {
     required this.jobsCompleted,
     required this.skills,
     this.serviceArea,
+    this.photoUrl,
   });
   final String fullName;
   final String? phone;
+  final String? photoUrl;
   final String? villageTown;
   final String? district;
   final String? state;
@@ -110,6 +112,7 @@ class MechanicProfile {
     return MechanicProfile(
       fullName: j['fullName']?.toString() ?? '',
       phone: j['phone']?.toString(),
+      photoUrl: j['photoUrl']?.toString(),
       villageTown: j['villageTown']?.toString(),
       district: j['district']?.toString(),
       state: j['state']?.toString(),

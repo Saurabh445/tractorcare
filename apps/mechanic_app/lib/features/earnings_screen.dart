@@ -6,10 +6,10 @@ import '../data/models.dart';
 import '../data/providers.dart';
 
 String _entryLabel(String type) => switch (type) {
-  'ONLINE_PAYABLE' => 'Online payment: owed to you',
-  'CASH_RECEIVABLE' => 'Cash collected: commission owed',
-  'PAYOUT' => 'Payout',
-  'SETTLEMENT_PAYMENT' => 'Settlement payment',
+  'ONLINE_PAYABLE' => tr('Online payment: owed to you'),
+  'CASH_RECEIVABLE' => tr('Cash collected: commission owed'),
+  'PAYOUT' => tr('Payout'),
+  'SETTLEMENT_PAYMENT' => tr('Settlement payment'),
   _ => humanize(type),
 };
 
@@ -21,7 +21,7 @@ class EarningsScreen extends ConsumerWidget {
     final earnings = ref.watch(earningsProvider);
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Earnings')),
+      appBar: AppBar(title: Text(tr('Earnings'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(earningsProvider);
@@ -44,8 +44,8 @@ class EarningsScreen extends ConsumerWidget {
                       children: [
                         Text(
                           !owesPlatform
-                              ? 'The platform owes you'
-                              : 'You owe the platform',
+                              ? tr('The platform owes you')
+                              : tr('You owe the platform'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -64,8 +64,8 @@ class EarningsScreen extends ConsumerWidget {
                         const SizedBox(height: 6),
                         Text(
                           !owesPlatform
-                              ? 'Paid out by our team in a settlement.'
-                              : 'Cash you collected, less your share. Settled with our team.',
+                              ? tr('Paid out by our team in a settlement.')
+                              : tr('Cash you collected, less your share. Settled with our team.'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 14,
@@ -89,12 +89,12 @@ class EarningsScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: TcSpace.xl),
-                Text('Settlements', style: t.titleMedium),
+                Text(tr('Settlements'), style: t.titleMedium),
                 const SizedBox(height: TcSpace.md),
                 if (e.settlements.isEmpty)
                   SectionCard(
                     child: Text(
-                      'No settlements yet. Our team settles your balance from time to time.',
+                      tr('No settlements yet. Our team settles your balance from time to time.'),
                       style: t.bodyMedium,
                     ),
                   )
@@ -115,15 +115,15 @@ class EarningsScreen extends ConsumerWidget {
                                   ),
                                   Text(
                                     s.direction == 'PAY_MECHANIC'
-                                        ? 'Paid to you'
+                                        ? tr('Paid to you')
                                         : s.direction == 'MECHANIC_PAYS'
-                                        ? 'You pay the platform'
-                                        : 'Nothing due',
+                                        ? tr('You pay the platform')
+                                        : tr('Nothing due'),
                                     style: t.bodySmall,
                                   ),
                                   if (s.payoutReference != null)
                                     Text(
-                                      'Ref ${s.payoutReference}',
+                                      tr('Ref {payoutReference}', {'payoutReference': s.payoutReference}),
                                       style: t.bodySmall,
                                     ),
                                 ],
@@ -142,12 +142,12 @@ class EarningsScreen extends ConsumerWidget {
                       ),
                     ),
                 const SizedBox(height: TcSpace.lg),
-                Text('Recent activity', style: t.titleMedium),
+                Text(tr('Recent activity'), style: t.titleMedium),
                 const SizedBox(height: TcSpace.md),
                 if (e.entries.isEmpty)
                   SectionCard(
                     child: Text(
-                      'Money from completed jobs shows up here.',
+                      tr('Money from completed jobs shows up here.'),
                       style: t.bodyMedium,
                     ),
                   )

@@ -25,7 +25,7 @@ export function ReasonDialog({ title, intro, confirmLabel, danger, minLength = 3
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Back</Button>
-          <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={!ok || pending}>{pending ? 'Working…' : confirmLabel}</Button>
+          <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={!ok} loading={pending}>{pending ? 'Working…' : confirmLabel}</Button>
         </div>
       </form>
     </Modal>
@@ -49,7 +49,7 @@ export function ConfirmDialog({ title, children, confirmLabel, danger, onClose, 
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Back</Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={pending}>{pending ? 'Working…' : confirmLabel}</Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={pending}>{pending ? 'Working…' : confirmLabel}</Button>
         </div>
       </div>
     </Modal>

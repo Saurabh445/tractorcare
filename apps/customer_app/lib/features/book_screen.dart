@@ -31,6 +31,10 @@ class _BookScreenState extends ConsumerState<BookScreen> {
   final _address = TextEditingController();
   late final _notes = TextEditingController(text: widget.note ?? '');
   LatLng? _position;
+
+  /// The place in the location bar, used as the booking address until the person changes it here.
+  LatLng? _barPosition;
+  String? _barPlace;
   bool _locating = false;
   bool _uploading = false;
   bool _submitting = false;
@@ -43,6 +47,28 @@ class _BookScreenState extends ConsumerState<BookScreen> {
   RequestKindInfo get _kind => requestKindOf(widget.kind);
 
   @override
+  void initState() {
+    super.initState();
+    final shown = ref.read(locationProvider).shown;
+    if (shown != null) {
+      _barPosition = (lat: shown.lat, lng: shown.lng);
+      _barPlace = shown.fromGps ? tr('Current location') : shown.title;
+      _position = _barPosition;
+      _address.text = shown.addressLine ?? shown.subtitle;
+    }
+  }
+
+  Future<void> _pickOnMap() async {
+    final p = await pickPlaceOnMap(context, lat: _position?.lat, lng: _position?.lng);
+    if (p == null || !mounted) return;
+    setState(() {
+      _position = (lat: p.lat, lng: p.lng);
+      _barPlace = null;
+      _address.text = [p.addressLine, if (p.villageTown != null && !p.addressLine.contains(p.villageTown!)) p.villageTown, p.district, p.pincode].whereType<String>().join(', ');
+    });
+  }
+
+  @override
   void dispose() {
     _address.dispose();
     _notes.dispose();
@@ -53,7 +79,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     setState(() {
       _tractorId = t.id;
       _serviceIds.clear();
-      _position = null;
+      _position = _barPosition;
       if (_address.text.isEmpty && t.locationLabel != null) {
         _address.text = t.locationLabel!;
       }
@@ -83,7 +109,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
             fileName: photo.name,
           );
       ref.invalidate(tractorsProvider);
-      if (mounted) showSnack(context, 'Photo added.');
+      if (mounted) showSnack(context, tr('Photo added.'));
     } catch (e) {
       if (mounted) showSnack(context, errorText(e), error: true);
     } finally {
@@ -106,7 +132,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'A photo of the problem helps the mechanic come prepared. This is optional.',
+          tr('A photo of the problem helps the mechanic come prepared. This is optional.'),
           style: t.bodySmall,
         ),
         const SizedBox(height: TcSpace.sm),
@@ -138,7 +164,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                     right: -8,
                     child: IconButton.filled(
                       key: Key('problem-photo-remove-$i'),
-                      tooltip: 'Remove this photo',
+                      tooltip: tr('Remove this photo'),
                       visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: TcColors.secondary,
@@ -161,8 +187,8 @@ class _BookScreenState extends ConsumerState<BookScreen> {
             icon: const Icon(Icons.add_a_photo_outlined),
             label: Text(
               _problemPhotos.isEmpty
-                  ? 'Add a photo of the problem'
-                  : 'Add another photo of the problem',
+                  ? tr('Add a photo of the problem')
+                  : tr('Add another photo of the problem'),
             ),
           ),
       ],
@@ -199,7 +225,10 @@ class _BookScreenState extends ConsumerState<BookScreen> {
       final p = await currentLocation();
       if (!mounted) return;
       // No snackbar: it would sit on top of the submit button. The button below already says "saved".
-      setState(() => _position = p);
+      setState(() {
+        _position = p;
+        _barPlace = null;
+      });
     } catch (e) {
       if (mounted) showSnack(context, errorText(e), error: true);
     } finally {
@@ -210,19 +239,19 @@ class _BookScreenState extends ConsumerState<BookScreen> {
   Future<void> _submit() async {
     final notes = _notes.text.trim();
     if (_tractorId == null) {
-      return setState(() => _error = 'Choose your tractor.');
+      return setState(() => _error = tr('Choose your tractor.'));
     }
     if (_serviceIds.isEmpty && notes.length < 5) {
       return setState(
         () => _error = _kind.canPickServices
-            ? 'Choose a service, or describe what you need.'
-            : 'Tell us what you need.',
+            ? tr('Choose a service, or describe what you need.')
+            : tr('Tell us what you need.'),
       );
     }
-    if (_slotId == null) return setState(() => _error = 'Choose a time.');
+    if (_slotId == null) return setState(() => _error = tr('Choose a time.'));
     if (_address.text.trim().length < 5) {
       return setState(
-        () => _error = 'Enter the address where the tractor is, so the mechanic can find it.',
+        () => _error = tr('Enter the address where the tractor is, so the mechanic can find it.'),
       );
     }
     setState(() {
@@ -258,8 +287,8 @@ class _BookScreenState extends ConsumerState<BookScreen> {
       showSnack(
         context,
         failed == 0
-            ? 'Request sent. Our team will choose a mechanic and let you know.'
-            : 'Request sent, but ${failed == 1 ? 'one photo' : '$failed photos'} could not be uploaded. You can add ${failed == 1 ? 'it' : 'them'} from the booking page.',
+            ? tr('Request sent. Our team will choose a mechanic and let you know.')
+            : tr('Request sent, but {1} could not be uploaded. You can add {2} from the booking page.', {'1': failed == 1 ? 'one photo' : '$failed photos', '2': failed == 1 ? 'it' : 'them'}),
         error: failed > 0,
       );
       context.pushReplacement('/bookings/$id?new=1');
@@ -275,7 +304,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('1. Which tractor?', style: t.titleMedium),
+        Text(tr('1. Which tractor?'), style: t.titleMedium),
         const SizedBox(height: TcSpace.sm),
         for (final x in list)
           Padding(
@@ -292,13 +321,13 @@ class _BookScreenState extends ConsumerState<BookScreen> {
           onPressed: _addTractor,
           icon: const Icon(Icons.add),
           label: Text(
-            list.isEmpty ? 'Add my tractor' : 'Add a different tractor',
+            list.isEmpty ? tr('Add my tractor') : tr('Add a different tractor'),
           ),
         ),
         if (selected != null && selected.photoUrl == null) ...[
           const SizedBox(height: TcSpace.sm),
           Banner2(
-            'A photo of the tractor helps the mechanic see what they are coming to.',
+            tr('A photo of the tractor helps the mechanic see what they are coming to.'),
             tone: Tone.warning,
             icon: Icons.add_a_photo_outlined,
           ),
@@ -313,7 +342,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.photo_camera_outlined),
-            label: const Text('Add a photo'),
+            label: Text(tr('Add a photo')),
           ),
         ],
       ],
@@ -326,10 +355,10 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Pick from the list (optional)', style: t.titleSmall),
+        Text(tr('Pick from the list (optional)'), style: t.titleSmall),
         const SizedBox(height: 4),
         Text(
-          'Choosing services shows you the price now. Or skip this and describe the job below.',
+          tr('Choosing services shows you the price now. Or skip this and describe the job below.'),
           style: t.bodySmall,
         ),
         const SizedBox(height: TcSpace.sm),
@@ -337,8 +366,8 @@ class _BookScreenState extends ConsumerState<BookScreen> {
           value: services,
           onRetry: () => ref.invalidate(servicesProvider(tractorId)),
           builder: (items) => items.isEmpty
-              ? const Banner2(
-                  'No priced services are available yet. Describe what you need below.',
+              ? Banner2(
+                  tr('No priced services are available yet. Describe what you need below.'),
                   tone: Tone.neutral,
                 )
               : Column(
@@ -373,11 +402,11 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                             ),
                             subtitle: Text(
                               !s.applicable
-                                  ? 'Not available for this tractor'
+                                  ? tr('Not available for this tractor')
                                   : s.requiresQuotation
-                                  ? 'Needs a quote: describe the job below instead'
+                                  ? tr('Needs a quote: describe the job below instead')
                                   : s.price == null
-                                  ? 'Price not set yet: describe the job below instead'
+                                  ? tr('Price not set yet: describe the job below instead')
                                   : '${s.category}${s.price!.taxRatePercent != null && s.price!.taxRatePercent != '0' ? ' · includes ${s.price!.taxRatePercent}% tax' : ''}',
                               style: t.bodySmall,
                             ),
@@ -439,7 +468,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
               _tractorSection(list, selected),
               if (_tractorId != null) ...[
                 const SizedBox(height: TcSpace.xl),
-                Text('2. What do you need?', style: t.titleMedium),
+                Text(tr('2. What do you need?'), style: t.titleMedium),
                 const SizedBox(height: TcSpace.sm),
                 if (kind.canPickServices) ...[
                   _servicesSection(_tractorId!),
@@ -459,11 +488,11 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                   ),
                 ),
                 const SizedBox(height: TcSpace.lg),
-                Text('Photos of the problem', style: t.titleSmall),
+                Text(tr('Photos of the problem'), style: t.titleSmall),
                 const SizedBox(height: TcSpace.sm),
                 _problemPhotosSection(),
                 const SizedBox(height: TcSpace.xl),
-                Text('3. When should the mechanic come?', style: t.titleMedium),
+                Text(tr('3. When should the mechanic come?'), style: t.titleMedium),
                 const SizedBox(height: TcSpace.sm),
                 OutlinedButton.icon(
                   key: const Key('pick-date'),
@@ -498,7 +527,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                         ChoiceChip(
                           key: Key('slot-${s.label}'),
                           label: Text(
-                            s.label,
+                            tr(s.label),
                             style: const TextStyle(fontSize: 15),
                           ),
                           selected: _slotId == s.id,
@@ -509,7 +538,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                   ),
                 ),
                 const SizedBox(height: TcSpace.xl),
-                Text('4. Where is the tractor?', style: t.titleMedium),
+                Text(tr('4. Where is the tractor?'), style: t.titleMedium),
                 const SizedBox(height: TcSpace.sm),
                 TextField(
                   key: const Key('address-field'),
@@ -517,9 +546,9 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                   minLines: 2,
                   maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Address or landmark',
-                    hintText: 'Near the water tank, Ward 4',
+                  decoration: InputDecoration(
+                    labelText: tr('Address or landmark'),
+                    hintText: tr('Near the water tank, Ward 4'),
                   ),
                 ),
                 const SizedBox(height: TcSpace.sm),
@@ -537,24 +566,32 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                               : Icons.my_location,
                         ),
                   label: Text(
-                    _position != null
-                        ? 'Current location saved'
-                        : 'Use my current location',
+                    _position != null && _barPlace != null
+                        ? tr('Location: {place}', {'place': _barPlace})
+                        : _position != null
+                        ? tr('Location saved')
+                        : tr('Use my current location'),
                   ),
+                ),
+                TextButton.icon(
+                  key: const Key('book-pick-map'),
+                  onPressed: _pickOnMap,
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(tr('Pick the spot on the map')),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   _position != null
-                      ? 'The mechanic will see where you are.'
+                      ? tr('The mechanic will see where you are.')
                       : selected?.hasLocation == true
-                      ? 'If you do not tap this, we use the location saved with your tractor.'
-                      : 'Tap this so the mechanic can find you on a map.',
+                      ? tr('If you do not tap this, we use the location saved with your tractor.')
+                      : tr('Tap this so the mechanic can find you on a map.'),
                   style: t.bodySmall,
                 ),
                 const SizedBox(height: TcSpace.xl),
                 if (chosen.isNotEmpty)
                   SectionCard(
-                    title: 'Your price',
+                    title: tr('Your price'),
                     child: Column(
                       children: [
                         for (final s in chosen)
@@ -571,7 +608,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: Text('Total', style: t.titleMedium),
+                              child: Text(tr('Total'), style: t.titleMedium),
                             ),
                             Text(
                               rupees(total),
@@ -582,15 +619,15 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'This price is locked when you book. Extra parts are only added if you approve them.',
+                          tr('This price is locked when you book. Extra parts are only added if you approve them.'),
                           style: t.bodySmall,
                         ),
                       ],
                     ),
                   )
                 else
-                  const Banner2(
-                    'No price is shown for this request. The mechanic or our team will confirm the details with you.',
+                  Banner2(
+                    tr('No price is shown for this request. The mechanic or our team will confirm the details with you.'),
                     tone: Tone.neutral,
                     icon: Icons.info_outline,
                   ),
@@ -617,7 +654,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Send request'),
+                    : Text(tr('Send request')),
               ),
               const SizedBox(height: TcSpace.xl),
             ],

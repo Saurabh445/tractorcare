@@ -88,6 +88,7 @@ model User {
   fluidGroupsVerified        FluidGroup[]            @relation("FluidGroupVerifier")
   schedulesVerified          MaintenanceSchedule[]   @relation("MaintenanceScheduleVerifier")
   hourReadings               TractorHourReading[]    @relation("HourReadingRecorder")
+  hourReadingsReviewed       TractorHourReading[]    @relation("HourReadingReviewer")
   serviceRecords             TractorServiceRecord[]  @relation("ServiceRecordRecorder")
   statusHistoryActor         JobStatusHistory[]      @relation("StatusHistoryActor")
   fileUploadedBy             File[]                  @relation("FileUploadedBy")
@@ -124,6 +125,7 @@ model User {
   suggestionsDecided         MaintenanceSuggestion[] @relation("SuggestionDecidedBy")
   notificationPreference     NotificationPreference?
   deviceTokens               DeviceToken[]
+  savedAddresses             SavedAddress[]
   auditActor                 AuditLog[]              @relation("AuditActor")
 
   @@index([role, status])
@@ -265,19 +267,24 @@ model Customer {
   pincode     String?
   lat         Float?
   lng         Float?
+  /// The customer's own profile photograph (a PRIVATE file). Null: initials are shown.
+  photoFileId String?   @map("photo_file_id") @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   // relations
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user      User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  photoFile File? @relation("CustomerPhoto", fields: [photoFileId], references: [id], onDelete: Restrict)
 
   // back-relations
   bookings          Booking[]
   couponRedemptions CouponRedemption[]
   reviews           Review[]
   tractors          Tractor[]
+  hourReadings      TractorHourReading[]
 
+  @@index([photoFileId])
   @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_full_name_trgm_idx")
   @@map("customers")
 }
@@ -411,4 +418,41 @@ model MechanicPayoutAccount {
   mechanic Mechanic @relation(fields: [mechanicId], references: [id], onDelete: Restrict)
 
   @@map("mechanic_payout_accounts")
+}
+
+/// What a saved place is called in the location picker.
+enum AddressLabel {
+  HOME
+  FARM
+  WORK
+  OTHER
+
+  @@map("address_label")
+}
+
+/// A place a customer or mechanic saved in the location picker (Home, Farm...). At most one is selected per person
+/// (a partial unique index in the migration): for a customer it is where bookings start from, for a mechanic it is
+/// the centre of the area they work in.
+model SavedAddress {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  label       AddressLabel
+  /// The name shown for OTHER ("Uncle's farm"); optional for the others.
+  name        String?
+  addressLine String       @map("address_line")
+  villageTown String?      @map("village_town")
+  district    String?
+  state       String?
+  pincode     String?
+  lat         Float
+  lng         Float
+  isSelected  Boolean      @default(false) @map("is_selected")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("saved_addresses")
 }

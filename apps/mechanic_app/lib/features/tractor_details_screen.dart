@@ -16,7 +16,7 @@ class TractorDetailsScreen extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final jobs = ref.watch(jobsProvider('active'));
     return Scaffold(
-      appBar: AppBar(title: const Text('Tractor details')),
+      appBar: AppBar(title: Text(tr('Tractor details'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(jobsProvider('active'));
@@ -28,8 +28,8 @@ class TractorDetailsScreen extends ConsumerWidget {
             EntranceFade(
               child: HeroBanner(
                 image: TcImage.engine,
-                title: 'Parts, fluids and specs',
-                subtitle: 'Look up filters, oils and part numbers for the tractor in front of you.',
+                title: tr('Parts, fluids and specs'),
+                subtitle: tr('Look up filters, oils and part numbers for the tractor in front of you.'),
                 action: FilledButton.icon(
                   key: const Key('open-parts-finder'),
                   style: FilledButton.styleFrom(
@@ -40,23 +40,23 @@ class TractorDetailsScreen extends ConsumerWidget {
                   ),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SparePartsFinderScreen())),
                   icon: const Icon(Icons.search, size: 20),
-                  label: const Text('Find spare parts'),
+                  label: Text(tr('Find spare parts')),
                 ),
               ),
             ),
             const SizedBox(height: TcSpace.xl),
-            Text('Tractors in your open jobs', style: t.titleMedium),
+            Text(tr('Tractors in your open jobs'), style: t.titleMedium),
             const SizedBox(height: 4),
-            Text('Open one for its engine, fluids, filters and service history.', style: t.bodySmall),
+            Text(tr('Open one for its engine, fluids, filters and service history.'), style: t.bodySmall),
             const SizedBox(height: TcSpace.md),
             jobs.when(
               loading: () => const SkeletonList(count: 2),
               error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(jobsProvider('active'))),
               data: (list) => list.isEmpty
-                  ? const EmptyView(
+                  ? EmptyView(
                       icon: Icons.agriculture_outlined,
-                      title: 'No tractor to show',
-                      message: 'When you have an open job, its tractor appears here.',
+                      title: tr('No tractor to show'),
+                      message: tr('When you have an open job, its tractor appears here.'),
                     )
                   : Column(
                       children: [

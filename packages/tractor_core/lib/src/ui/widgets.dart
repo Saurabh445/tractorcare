@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +9,7 @@ import '../format.dart';
 import '../models/models.dart';
 import 'brand.dart';
 
-/// brand: the TractorCare red, for what needs someone's action (a new request, an approval to give).
+/// brand: the TractorMitra red, for what needs someone's action (a new request, an approval to give).
 enum Tone { neutral, info, success, warning, danger, brand }
 
 ({Color bg, Color fg}) toneColors(Tone t) => switch (t) {
@@ -22,32 +23,32 @@ enum Tone { neutral, info, success, warning, danger, brand }
 
 /// Plain-language booking states, written for the person who owns the tractor.
 String customerStatusLabel(String status) => switch (status) {
-      'REQUESTED' => 'Request received: we are choosing a mechanic',
-      'SEARCHING' => 'Finding a mechanic',
-      'UNASSIGNED' => 'Still finding a mechanic',
-      'ASSIGNED' => 'Mechanic assigned',
-      'EN_ROUTE' => 'Mechanic on the way',
-      'ARRIVED' => 'Mechanic has arrived',
-      'INSPECTING' => 'Mechanic is inspecting your tractor',
-      'IN_PROGRESS' => 'Work in progress',
-      'AWAITING_APPROVAL' => 'Needs your approval',
-      'COMPLETION_PENDING' => 'Work finished: share your code',
-      'COMPLETED' => 'Completed',
-      'CANCELLED' => 'Cancelled',
+      'REQUESTED' => tr('Request received: we are choosing a mechanic'),
+      'SEARCHING' => tr('Finding a mechanic'),
+      'UNASSIGNED' => tr('Still finding a mechanic'),
+      'ASSIGNED' => tr('Mechanic assigned'),
+      'EN_ROUTE' => tr('Mechanic on the way'),
+      'ARRIVED' => tr('Mechanic has arrived'),
+      'INSPECTING' => tr('Mechanic is inspecting your tractor'),
+      'IN_PROGRESS' => tr('Work in progress'),
+      'AWAITING_APPROVAL' => tr('Needs your approval'),
+      'COMPLETION_PENDING' => tr('Work finished: share your code'),
+      'COMPLETED' => tr('Completed'),
+      'CANCELLED' => tr('Cancelled'),
       _ => humanize(status),
     };
 
 /// The same states, written for the mechanic.
 String mechanicStatusLabel(String status) => switch (status) {
-      'ASSIGNED' => 'Assigned to you: call the customer',
-      'EN_ROUTE' => 'On the way',
-      'ARRIVED' => 'Arrived',
-      'INSPECTING' => 'Inspecting the tractor',
-      'IN_PROGRESS' => 'Working',
-      'AWAITING_APPROVAL' => 'Waiting for the customer to approve',
-      'COMPLETION_PENDING' => 'Waiting for the customer code',
-      'COMPLETED' => 'Completed',
-      'CANCELLED' => 'Cancelled',
+      'ASSIGNED' => tr('Assigned to you: call the customer'),
+      'EN_ROUTE' => tr('On the way'),
+      'ARRIVED' => tr('Arrived'),
+      'INSPECTING' => tr('Inspecting the tractor'),
+      'IN_PROGRESS' => tr('Working'),
+      'AWAITING_APPROVAL' => tr('Waiting for the customer to approve'),
+      'COMPLETION_PENDING' => tr('Waiting for the customer code'),
+      'COMPLETED' => tr('Completed'),
+      'CANCELLED' => tr('Cancelled'),
       _ => humanize(status),
     };
 
@@ -69,9 +70,13 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = toneColors(tone);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(TcRadius.full)),
-      child: Text(label, style: TextStyle(color: c.fg, fontSize: 13, fontWeight: FontWeight.w700)),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(TcRadius.sm + 2)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: c.fg, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Flexible(child: Text(label, style: TextStyle(color: c.fg, fontSize: 13, fontWeight: FontWeight.w700, height: 1.2))),
+      ]),
     );
   }
 }
@@ -87,10 +92,10 @@ class Banner2 extends StatelessWidget {
     final c = toneColors(tone);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(TcSpace.md),
-      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(TcRadius.md)),
+      padding: const EdgeInsets.symmetric(horizontal: TcSpace.md + 2, vertical: TcSpace.md),
+      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(TcRadius.md), border: Border.all(color: c.fg.withValues(alpha: 0.14))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (icon != null) ...[Icon(icon, size: 20, color: c.fg), const SizedBox(width: 8)],
+        if (icon != null) ...[Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 20, color: c.fg)), const SizedBox(width: 10)],
         Expanded(child: Text(text, style: TextStyle(color: c.fg, fontSize: 15, height: 1.35))),
       ]),
     );
@@ -172,10 +177,10 @@ class ErrorView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(TcSpace.xxl),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded, size: 48, color: TcColors.textMuted),
+          _StateIcon(offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded, color: offline ? TcColors.textMuted : TcColors.danger, background: offline ? TcColors.border : TcColors.dangerSubtle),
           const SizedBox(height: 16),
           Text(errorText(error), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
-          if (onRetry != null) ...[const SizedBox(height: 20), OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again'))],
+          if (onRetry != null) ...[const SizedBox(height: 20), OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(tr('Try again')))],
         ]),
       ),
     );
@@ -195,7 +200,7 @@ class EmptyView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(TcSpace.xxl),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 56, color: TcColors.borderStrong),
+          _StateIcon(icon, color: TcColors.primary, background: TcColors.primarySubtle),
           const SizedBox(height: 16),
           Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
           if (message case final m?) ...[const SizedBox(height: 8), Text(m, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall)],
@@ -204,6 +209,21 @@ class EmptyView extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StateIcon extends StatelessWidget {
+  const _StateIcon(this.icon, {required this.color, required this.background});
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 72,
+        height: 72,
+        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+        child: Icon(icon, size: 34, color: color),
+      );
 }
 
 /// Loading, error and data in one place, so no screen forgets a state.
@@ -219,7 +239,7 @@ class AsyncView<T> extends StatelessWidget {
     return value.when(
       skipLoadingOnRefresh: true,
       // Card-shaped placeholders instead of a bare spinner, so the screen keeps its shape while it loads.
-      loading: () => SingleChildScrollView(child: SkeletonList(label: loadingLabel ?? 'Loading')),
+      loading: () => SingleChildScrollView(child: SkeletonList(label: loadingLabel ?? tr('Loading'))),
       error: (e, _) => ErrorView(error: e, onRetry: onRetry),
       data: builder,
     );
@@ -240,7 +260,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
       content: Text(message, style: Theme.of(c).textTheme.bodyMedium),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancelLabel)),
-        FilledButton(style: danger ? FilledButton.styleFrom(backgroundColor: TcColors.danger) : null, onPressed: () => Navigator.pop(c, true), child: Text(confirmLabel)),
+        FilledButton(style: danger ? dangerButtonStyle : null, onPressed: () => Navigator.pop(c, true), child: Text(confirmLabel)),
       ],
     ),
   );
@@ -267,7 +287,7 @@ class BusyButton extends StatefulWidget {
   final bool outlined;
   final bool danger;
 
-  /// The next step of a flow: TractorCare red (see brandButtonStyle).
+  /// The next step of a flow: TractorMitra red (see brandButtonStyle).
   final bool brand;
 
   /// False for a button whose action is to open a dialog or a page: it is still disabled while that is open (so it
@@ -292,8 +312,9 @@ class _BusyButtonState extends State<BusyButton> {
 
   @override
   Widget build(BuildContext context) {
+    final spinnerColor = widget.outlined ? TcColors.primary : widget.brand ? TcColors.onBrand : TcColors.onPrimary;
     final child = _busy && widget.spinner
-        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+        ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: spinnerColor))
         : Row(mainAxisSize: MainAxisSize.min, children: [if (widget.icon != null) ...[Icon(widget.icon, size: 20), const SizedBox(width: 8)], Flexible(child: Text(widget.label, textAlign: TextAlign.center))]);
     final enabled = widget.onPressed != null && !_busy;
     if (widget.outlined) {
@@ -301,7 +322,14 @@ class _BusyButtonState extends State<BusyButton> {
     }
     return SizedBox(
       width: double.infinity,
-      child: FilledButton(style: widget.danger ? FilledButton.styleFrom(backgroundColor: TcColors.danger) : widget.brand ? brandButtonStyle : null, onPressed: enabled ? _tap : null, child: child),
+      // While busy the button keeps its colour (not the grey of a disabled button), so it reads as "working on it".
+      child: FilledButton(
+        style: (widget.danger ? dangerButtonStyle : widget.brand ? brandButtonStyle : FilledButtonTheme.of(context).style)?.copyWith(
+          backgroundColor: _busy ? WidgetStatePropertyAll(widget.danger ? TcColors.danger : widget.brand ? TcColors.brand : TcColors.primary) : null,
+        ),
+        onPressed: enabled ? _tap : null,
+        child: child,
+      ),
     );
   }
 }

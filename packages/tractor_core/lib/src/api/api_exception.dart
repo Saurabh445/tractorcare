@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:dio/dio.dart';
 
 /// A failed call, already turned into words a person can read. The backend answers errors as RFC 9457
@@ -29,7 +30,7 @@ class ApiException implements Exception {
       final offline = e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout;
       return ApiException(
         code: 'NETWORK',
-        message: offline ? 'Cannot reach the server. Check your internet connection and try again.' : 'The request did not finish. Please try again.',
+        message: offline ? tr('Cannot reach the server. Check your internet connection and try again.') : tr('The request did not finish. Please try again.'),
       );
     }
     if (data is Map) {
@@ -37,7 +38,7 @@ class ApiException implements Exception {
       final errors = data['errors'];
       if (errors is List) {
         for (final err in errors) {
-          if (err is Map && err['field'] != null) fields[err['field'].toString()] = err['message']?.toString() ?? 'Invalid';
+          if (err is Map && err['field'] != null) fields[err['field'].toString()] = err['message']?.toString() ?? tr('Invalid');
         }
       }
       final detail = (data['detail'] ?? data['message'])?.toString();
@@ -54,12 +55,12 @@ class ApiException implements Exception {
   }
 
   static String _fallback(int? status) => switch (status) {
-        401 => 'Please sign in again.',
-        403 => 'You do not have permission to do that.',
-        404 => 'That could not be found.',
-        429 => 'Too many attempts. Please wait a moment and try again.',
+        401 => tr('Please sign in again.'),
+        403 => tr('You do not have permission to do that.'),
+        404 => tr('That could not be found.'),
+        429 => tr('Too many attempts. Please wait a moment and try again.'),
         final s? when s >= 500 => 'Something went wrong on our side. Please try again in a moment.',
-        _ => 'Something went wrong. Please try again.',
+        _ => tr('Something went wrong. Please try again.'),
       };
 
   @override
@@ -67,4 +68,4 @@ class ApiException implements Exception {
 }
 
 /// The words to show for any error caught by a screen.
-String errorText(Object error) => error is ApiException ? error.message : 'Something went wrong. Please try again.';
+String errorText(Object error) => error is ApiException ? error.message : tr('Something went wrong. Please try again.');

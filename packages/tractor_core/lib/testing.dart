@@ -14,10 +14,13 @@ import 'tractor_core.dart';
 
 /// Answer a route with this to simulate a failure (`{status, code, detail}` as RFC 9457 problem+json).
 class FakeError {
-  const FakeError(this.status, this.code, this.detail);
+  const FakeError(this.status, this.code, this.detail, {this.context});
   final int status;
   final String code;
   final String detail;
+
+  /// Extra facts the server adds to some problems (e.g. {'warning': ...}).
+  final Map<String, Object?>? context;
 }
 
 typedef FakeHandler = Object? Function(RequestOptions request);
@@ -43,7 +46,7 @@ class FakeBackend implements HttpClientAdapter {
     final handler = routes[key];
     if (handler == null) return _json({'status': 404, 'code': 'NOT_FOUND', 'detail': 'No fake route for $key'}, 404);
     final result = handler(options);
-    if (result is FakeError) return _json({'status': result.status, 'code': result.code, 'detail': result.detail}, result.status);
+    if (result is FakeError) return _json({'status': result.status, 'code': result.code, 'detail': result.detail, if (result.context != null) 'context': result.context}, result.status);
     return _json(result, 200);
   }
 
@@ -57,9 +60,12 @@ class FakeBackend implements HttpClientAdapter {
 
 /// A ProviderScope that runs [child] as the given app, talking to [backend] with an in-memory token store.
 /// Pass [signedIn] to start with tokens, so the app asks `auth/me` instead of showing the login screen.
-Widget testScope({required AppRole role, required FakeBackend backend, required Widget child, bool signedIn = false, List<Override> overrides = const []}) {
+Widget testScope({required AppRole role, required FakeBackend backend, required Widget child, bool signedIn = false, Future<LatLng> Function()? gps, List<Override> overrides = const []}) {
   // The sign-in scene loops forever; tests need screens that settle.
   TractorFieldScene.animationsEnabled = false;
+  // No map tiles, GPS, secure storage or platform version in a widget test; every test starts in English.
+  mapTilesEnabled = false;
+  debugSetLanguage(AppLanguage.en);
   final store = MemoryTokenStore();
   if (signedIn) store.write(const StoredTokens(accessToken: 'test-access', refreshToken: 'test-refresh'));
   final dio = Dio(BaseOptions(baseUrl: 'http://fake.test/api/v1/'))..httpClientAdapter = backend;
@@ -69,6 +75,9 @@ Widget testScope({required AppRole role, required FakeBackend backend, required 
       appRoleProvider.overrideWithValue(role),
       tokenStoreProvider.overrideWithValue(store),
       apiClientProvider.overrideWithValue(ApiClient(tokens: store, dio: dio)),
+      languageStoreProvider.overrideWithValue(MemoryLanguageStore()),
+      locationFinderProvider.overrideWithValue(gps ?? () async => throw locationOff()),
+      appVersionProvider.overrideWith((ref) async => '1.0.0 (1)'),
       ...overrides,
     ],
     child: child,

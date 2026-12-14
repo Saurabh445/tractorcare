@@ -15,8 +15,12 @@ class EstimateBuilderScreen extends StatefulWidget {
     required this.extraWork,
     this.partSuggestions = const [],
     this.initialParts = const [],
+    this.initialLines = const [],
     this.onFindPart,
   });
+
+  /// Lines to start with, e.g. from the inspection checklist: (type, description), price left for the mechanic.
+  final List<(String, String)> initialLines;
   final Future<bool> Function(Map<String, dynamic> body) onSend;
 
   /// Catalogue parts the mechanic chose before opening the estimate ("Add to estimate" on a compatible part). Each
@@ -73,6 +77,9 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
     super.initState();
     for (final part in widget.initialParts) {
       _lines.add(_catalogueLine(part));
+    }
+    for (final (type, description) in widget.initialLines) {
+      _lines.add(_Line(type)..description.text = description);
     }
     // Labour is the usual first line of an estimate; with parts already chosen it follows them.
     _lines.add(_Line('LABOUR'));
@@ -168,10 +175,10 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
     if (body == null) return;
     final sure = await confirmDialog(
       context,
-      title: 'Send this to the customer?',
+      title: tr('Send this to the customer?'),
       message:
-          'They will see ${rupees(_total)}${widget.extraWork ? ' as extra work' : ''} and must approve it before ${widget.extraWork ? 'you carry on with it' : 'you start the work'}. You cannot change it once it is sent.',
-      confirmLabel: 'Send estimate',
+          widget.extraWork ? tr('They will see {total} as extra work and must approve it before you carry on with it. You cannot change it once it is sent.', {'total': rupees(_total)}) : tr('They will see {total} and must approve it before you start the work. You cannot change it once it is sent.', {'total': rupees(_total)}),
+      confirmLabel: tr('Send estimate'),
     );
     if (!sure || !mounted) return;
     setState(() => _sending = true);
@@ -188,8 +195,8 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
       appBar: AppBar(
         title: Text(
           widget.extraWork
-              ? 'Extra work estimate'
-              : 'Estimate for the customer',
+              ? tr('Extra work estimate')
+              : tr('Estimate for the customer'),
         ),
       ),
       body: ListView(
@@ -197,8 +204,8 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
         children: [
           Banner2(
             widget.extraWork
-                ? 'The customer has already agreed a price for the job. This is only for extra work you found. They approve or decline it separately.'
-                : 'List what the job needs. The customer approves this price before you start. Tax, if any applies, is added for you.',
+                ? tr('The customer has already agreed a price for the job. This is only for extra work you found. They approve or decline it separately.')
+                : tr('List what the job needs. The customer approves this price before you start. Tax, if any applies, is added for you.'),
             icon: Icons.request_quote_outlined,
           ),
           const SizedBox(height: TcSpace.md),
@@ -207,7 +214,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
             key: const Key('add-line'),
             onPressed: () => _add('PART'),
             icon: const Icon(Icons.add),
-            label: const Text('Add another line'),
+            label: Text(tr('Add another line')),
           ),
           if (widget.onFindPart != null) ...[
             const SizedBox(height: 8),
@@ -215,12 +222,12 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
               key: const Key('find-part'),
               onPressed: _findPart,
               icon: const Icon(Icons.search),
-              label: const Text('Find a compatible part'),
+              label: Text(tr('Find a compatible part')),
             ),
           ],
           if (widget.partSuggestions.isNotEmpty) ...[
             const SizedBox(height: TcSpace.md),
-            Text('Parts that fit this tractor', style: t.titleSmall),
+            Text(tr('Parts that fit this tractor'), style: t.titleSmall),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -241,9 +248,9 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
             maxLines: 2,
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'A note for the customer (optional)',
-              hintText: 'Why this is needed, warranty, how long it takes',
+            decoration: InputDecoration(
+              labelText: tr('A note for the customer (optional)'),
+              hintText: tr('Why this is needed, warranty, how long it takes'),
             ),
           ),
           const SizedBox(height: TcSpace.sm),
@@ -254,7 +261,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Total before any tax', style: t.titleSmall),
+                    child: Text(tr('Total before any tax'), style: t.titleSmall),
                   ),
                   Text(
                     rupees(_total),
@@ -291,7 +298,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2.5),
                   )
                 : const Icon(Icons.send),
-            label: Text(_sending ? 'Sending…' : 'Send to customer'),
+            label: Text(_sending ? tr('Sending…') : tr('Send to customer')),
           ),
           const SizedBox(height: TcSpace.xl),
         ],
@@ -319,7 +326,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                       for (final (code, label) in _types)
                         ChoiceChip(
                           key: Key('line-$i-type-$code'),
-                          label: Text(label),
+                          label: Text(tr(label)),
                           selected: l.type == code,
                           onSelected: (_) => setState(() {
                             l.type = code;
@@ -332,7 +339,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                 if (_lines.length > 1)
                   IconButton(
                     key: Key('line-$i-remove'),
-                    tooltip: 'Remove this line',
+                    tooltip: tr('Remove this line'),
                     onPressed: () =>
                         setState(() => _lines.removeAt(i).dispose()),
                     icon: const Icon(
@@ -351,12 +358,12 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                 () => _error = null,
               ), // a message about an old mistake goes as soon as they edit
               decoration: InputDecoration(
-                labelText: 'What is it for?',
+                labelText: tr('What is it for?'),
                 hintText: l.type == 'LABOUR'
-                    ? 'Clutch overhaul'
+                    ? tr('Clutch overhaul')
                     : l.type == 'PART'
-                    ? 'Clutch plate'
-                    : 'Transport, disposal',
+                    ? tr('Clutch plate')
+                    : tr('Transport, disposal'),
               ),
             ),
             const SizedBox(height: 10),
@@ -376,7 +383,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                     ],
                     onChanged: (_) => setState(() => _error = null), // a message about an old mistake goes as soon as they edit
                     decoration: InputDecoration(
-                      labelText: l.type == 'LABOUR' ? 'Hours' : 'Quantity',
+                      labelText: l.type == 'LABOUR' ? tr('Hours') : tr('Quantity'),
                     ),
                   ),
                 ),
@@ -397,8 +404,8 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                     onChanged: (_) => setState(() => _error = null), // a message about an old mistake goes as soon as they edit
                     decoration: InputDecoration(
                       labelText: l.type == 'LABOUR'
-                          ? 'Rate per hour (₹)'
-                          : 'Price of one (₹)',
+                          ? tr('Rate per hour (₹)')
+                          : tr('Price of one (₹)'),
                     ),
                   ),
                 ),
@@ -408,7 +415,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'From the parts list. The price is approximate: set the real price.',
+                  tr('From the parts list. The price is approximate: set the real price.'),
                   key: Key('line-$i-from-list'),
                   style: t.bodySmall?.copyWith(color: TcColors.warning),
                 ),
@@ -419,7 +426,7 @@ class _EstimateBuilderScreenState extends State<EstimateBuilderScreen> {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    'Line: ${rupees(total)}',
+                    tr('Line: {1}', {'1': rupees(total)}),
                     style: t.bodySmall?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),

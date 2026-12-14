@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
@@ -5,14 +6,14 @@ import '../models/models.dart';
 import '../tokens/tractorcare_tokens.dart';
 import 'widgets.dart';
 
-String estimateTitle(Estimate e) => e.isExtra ? 'Extra work' : (e.revisionNo > 1 ? 'Revised estimate (version ${e.revisionNo})' : 'Estimate');
+String estimateTitle(Estimate e) => e.isExtra ? tr('Extra work') : (e.revisionNo > 1 ? tr('Revised estimate (version {revisionNo})', {'revisionNo': e.revisionNo}) : tr('Estimate'));
 
 ({String label, Tone tone}) estimateStatusChip(Estimate e) => switch (e.status) {
-      'SENT' => (label: 'Waiting for the customer', tone: Tone.warning),
-      'APPROVED' => (label: 'Approved', tone: Tone.success),
-      'REJECTED' => (label: 'Declined', tone: Tone.danger),
-      'SUPERSEDED' => (label: 'Replaced by a newer version', tone: Tone.neutral),
-      'EXPIRED' => (label: 'Expired: the booking was cancelled', tone: Tone.neutral),
+      'SENT' => (label: tr('Waiting for the customer'), tone: Tone.warning),
+      'APPROVED' => (label: tr('Approved'), tone: Tone.success),
+      'REJECTED' => (label: tr('Declined'), tone: Tone.danger),
+      'SUPERSEDED' => (label: tr('Replaced by a newer version'), tone: Tone.neutral),
+      'EXPIRED' => (label: tr('Expired: the booking was cancelled'), tone: Tone.neutral),
       _ => (label: humanize(e.status), tone: Tone.neutral),
     };
 
@@ -38,7 +39,7 @@ class EstimateView extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: TcSpace.sm),
           child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             StatusChip(chip.label, tone: chip.tone),
-            if (estimate.sentAt != null) Text('Sent ${dayTimeText(estimate.sentAt)}', style: t.bodySmall),
+            if (estimate.sentAt != null) Text(tr('Sent {1}', {'1': dayTimeText(estimate.sentAt)}), style: t.bodySmall),
           ]),
         ),
       for (final l in estimate.lines)
@@ -48,7 +49,7 @@ class EstimateView extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l.description, style: t.bodyMedium),
-                Text('${_typeLabel[l.itemType] ?? humanize(l.itemType)} · ${l.quantity == '1' ? '1' : l.quantity} × ${rupees(l.unitPrice)}', style: t.bodySmall?.copyWith(color: TcColors.textMuted)),
+                Text('${tr(_typeLabel[l.itemType] ?? humanize(l.itemType))} · ${l.quantity == '1' ? '1' : l.quantity} × ${rupees(l.unitPrice)}', style: t.bodySmall?.copyWith(color: TcColors.textMuted)),
               ]),
             ),
             const SizedBox(width: 12),
@@ -59,15 +60,15 @@ class EstimateView extends StatelessWidget {
       if (estimate.taxTotal != '0.00')
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(children: [Expanded(child: Text('Tax', style: t.bodySmall)), Text(rupees(estimate.taxTotal), style: t.bodySmall)]),
+          child: Row(children: [Expanded(child: Text(tr('Tax'), style: t.bodySmall)), Text(rupees(estimate.taxTotal), style: t.bodySmall)]),
         ),
       Row(children: [
-        Expanded(child: Text(estimate.isExtra ? 'Extra to pay if approved' : 'Total if approved', style: t.titleSmall)),
+        Expanded(child: Text(estimate.isExtra ? tr('Extra to pay if approved') : tr('Total if approved'), style: t.titleSmall)),
         Text(rupees(estimate.grandTotal), key: const Key('estimate-total'), style: t.titleMedium?.copyWith(color: TcColors.primary, fontWeight: FontWeight.w800)),
       ]),
       if (estimate.notes != null && estimate.notes!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: TcSpace.sm), child: Text(estimate.notes!, style: t.bodyMedium)),
       if (estimate.status == 'REJECTED' && (estimate.decisionNote?.isNotEmpty ?? false))
-        Padding(padding: const EdgeInsets.only(top: TcSpace.sm), child: Text('Reason given: ${estimate.decisionNote}', style: t.bodySmall?.copyWith(color: TcColors.textMuted))),
+        Padding(padding: const EdgeInsets.only(top: TcSpace.sm), child: Text(tr('Reason given: {decisionNote}', {'decisionNote': estimate.decisionNote}), style: t.bodySmall?.copyWith(color: TcColors.textMuted))),
       if (actions != null) Padding(padding: const EdgeInsets.only(top: TcSpace.md), child: actions),
     ]);
   }

@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,10 +48,10 @@ class TractorIntelligenceView extends StatelessWidget {
       initialIndex: initialTab.clamp(0, 3),
       child: Column(children: [
         ?header,
-        const TabBar(
+        TabBar(
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          tabs: [Tab(key: Key('intel-tab-overview'), text: 'Overview'), Tab(key: Key('intel-tab-fluids'), text: 'Engine & fluids'), Tab(key: Key('intel-tab-parts'), text: 'Parts & filters'), Tab(key: Key('intel-tab-maintenance'), text: 'Maintenance')],
+          tabs: [Tab(key: Key('intel-tab-overview'), text: tr('Overview')), Tab(key: Key('intel-tab-fluids'), text: tr('Engine & fluids')), Tab(key: Key('intel-tab-parts'), text: tr('Parts & filters')), Tab(key: Key('intel-tab-maintenance'), text: tr('Maintenance'))],
         ),
         Expanded(
           child: TabBarView(children: [
@@ -104,7 +105,7 @@ class _Warnings extends StatelessWidget {
   }
 }
 
-String _sourceLine(Source s) => s.text == null ? '' : 'From the supplied list: ${s.text}';
+String _sourceLine(Source s) => s.text == null ? '' : tr('From the supplied list: {text}', {'text': s.text});
 
 // ------------------------------------------------------------------------------------------------------ overview
 
@@ -119,14 +120,14 @@ class _Overview extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = profile;
     final o = p.overview;
-    final tr = p.tractor;
+    final trac = p.tractor;
     final due = p.dueReminders;
     return ListView(key: const Key('intel-overview'), padding: _pad, children: [
       for (final n in p.notices) Padding(padding: const EdgeInsets.only(bottom: 8), child: Banner2(n, tone: p.matched ? Tone.warning : Tone.neutral, icon: p.matched ? Icons.warning_amber_rounded : Icons.info_outline)),
       if (due.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Banner2('Due now: ${due.map((r) => r.label).join(', ')}. See the Maintenance tab.', tone: Tone.danger, icon: Icons.build_circle_outlined),
+          child: Banner2(tr('Due now: {1}. See the Maintenance tab.', {'1': due.map((r) => r.label).join(', ')}), tone: Tone.danger, icon: Icons.build_circle_outlined),
         ),
       if (o?.photos.isNotEmpty ?? false) ...[
         SizedBox(
@@ -140,44 +141,44 @@ class _Overview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text('${o.photos.length} ${o.photos.length == 1 ? 'photo' : 'photos'} of this tractor', style: t.bodySmall),
+        Text(o.photos.length == 1 ? tr('1 photo of this tractor') : tr('{n} photos of this tractor', {'n': o.photos.length}), style: t.bodySmall),
         const SizedBox(height: TcSpace.md),
       ] else if (o?.imageUrl != null) ...[
         NetworkPhoto(path: o!.imageUrl, height: 180),
         const SizedBox(height: 4),
-        Text('Catalogue picture of the model, not your tractor.', style: t.bodySmall),
+        Text(tr('Catalogue picture of the model, not your tractor.'), style: t.bodySmall),
         const SizedBox(height: TcSpace.md),
       ],
       if (onAddPhoto != null)
         Padding(
           padding: const EdgeInsets.only(bottom: TcSpace.md),
-          child: OutlinedButton.icon(key: const Key('intel-add-photo'), onPressed: onAddPhoto, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Add a photo of your tractor')),
+          child: OutlinedButton.icon(key: const Key('intel-add-photo'), onPressed: onAddPhoto, icon: const Icon(Icons.add_a_photo_outlined), label: Text(tr('Add a photo of your tractor'))),
         ),
       SectionCard(
-        title: tr.title.isEmpty ? 'Your tractor' : tr.title,
+        title: trac.title.isEmpty ? tr('Your tractor') : trac.title,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          LabeledValue('Brand', tr.brand),
-          if (o?.manufacturer != null) LabeledValue('Made by', o!.manufacturer),
-          LabeledValue('Model', tr.model),
+          LabeledValue(tr('Brand'), trac.brand),
+          if (o?.manufacturer != null) LabeledValue(tr('Made by'), o!.manufacturer),
+          LabeledValue(tr('Model'), trac.model),
           if (o?.nameNote != null) Padding(padding: const EdgeInsets.only(left: 112, bottom: 4), child: Text(o!.nameNote!, style: t.bodySmall)),
-          if (o?.series != null) LabeledValue('Series', [o!.series!.name, o.series!.hpText].whereType<String>().join(' · ')),
-          if (o?.horsepower != null) LabeledValue('Horsepower', '${o!.horsepower} hp'),
-          if (tr.variant != null && tr.variant != 'Standard') LabeledValue('Version', tr.variant),
-          LabeledValue('Drive', tr.driveType ?? (o?.series == null ? null : 'Not chosen')),
-          if (tr.manufacturingYear != null) LabeledValue('Year made', '${tr.manufacturingYear}'),
-          if (tr.purchaseYear != null) LabeledValue('Bought', '${tr.purchaseYear}'),
-          LabeledValue('Engine hours', tr.engineHours == null ? 'Not entered' : '${numText(tr.engineHours)} h'),
-          if (o != null) LabeledValue('Status', o.verification == 'VERIFIED' ? 'Verified' : 'Not verified'),
+          if (o?.series != null) LabeledValue(tr('Series'), [o!.series!.name, o.series!.hpText].whereType<String>().join(' · ')),
+          if (o?.horsepower != null) LabeledValue(tr('Horsepower'), '${o!.horsepower} hp'),
+          if (trac.variant != null && trac.variant != 'Standard') LabeledValue(tr('Version'), trac.variant),
+          LabeledValue(tr('Drive'), trac.driveType ?? (o?.series == null ? null : 'Not chosen')),
+          if (trac.manufacturingYear != null) LabeledValue(tr('Year made'), '${trac.manufacturingYear}'),
+          if (trac.purchaseYear != null) LabeledValue(tr('Bought'), '${trac.purchaseYear}'),
+          LabeledValue(tr('Engine hours'), trac.engineHours == null ? tr('Not entered') : '${numText(trac.engineHours)} h'),
+          if (o != null) LabeledValue(tr('Status'), o.verification == 'VERIFIED' ? tr('Verified') : tr('Not verified')),
           if (o != null && _sourceLine(o.source).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_sourceLine(o.source), style: t.bodySmall)),
           if (onUpdateHours != null) ...[
             const SizedBox(height: TcSpace.sm),
-            OutlinedButton.icon(key: const Key('intel-update-hours'), onPressed: onUpdateHours, icon: const Icon(Icons.speed), label: const Text('Update running hours')),
+            OutlinedButton.icon(key: const Key('intel-update-hours'), onPressed: onUpdateHours, icon: const Icon(Icons.speed), label: Text(tr('Update running hours'))),
           ],
         ]),
       ),
       if (p.matched) ...[
         const SizedBox(height: TcSpace.md),
-        SpecSheetView(spec: p.specs, emptyText: 'Specifications not yet verified.'),
+        SpecSheetView(spec: p.specs, emptyText: tr('Specifications not yet verified.')),
       ],
     ]);
   }
@@ -195,18 +196,18 @@ class _Fluids extends StatelessWidget {
     final groups = profile.fluids;
     return ListView(key: const Key('intel-fluids'), padding: _pad, children: [
       if (groups.isEmpty)
-        const EmptyView(icon: Icons.oil_barrel_outlined, title: 'No oil and coolant figures', message: 'Nothing is on file for this tractor yet. Check the tractor\'s manual.')
+        EmptyView(icon: Icons.oil_barrel_outlined, title: tr('No oil and coolant figures'), message: tr("Nothing is on file for this tractor yet. Check the tractor's manual."))
       else ...[
         const Banner2(intelIndicativeNotice, tone: Tone.warning, icon: Icons.warning_amber_rounded),
         for (final g in groups) ...[
           const SizedBox(height: TcSpace.md),
           SectionCard(
-            title: 'Oil and coolant',
+            title: tr('Oil and coolant'),
             trailing: null,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _Trust(verification: g.verification, tier: g.tier),
               const SizedBox(height: 6),
-              Text('Listed as: ${modelsLabel(g.modelsText, g.qualifier)}', style: t.bodySmall),
+              Text(tr('Listed as: {1}', {'1': modelsLabel(g.modelsText, g.qualifier)}), style: t.bodySmall),
               const SizedBox(height: TcSpace.sm),
               for (final l in g.lines) _FluidRow(line: l),
               if (g.notes != null && g.notes!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(g.notes!, style: t.bodySmall)),
@@ -260,15 +261,15 @@ class _Parts extends StatelessWidget {
       if (onFindParts != null)
         Padding(
           padding: const EdgeInsets.only(bottom: TcSpace.md),
-          child: OutlinedButton.icon(key: const Key('intel-find-parts'), onPressed: onFindParts, icon: const Icon(Icons.search), label: const Text('Search all parts')),
+          child: OutlinedButton.icon(key: const Key('intel-find-parts'), onPressed: onFindParts, icon: const Icon(Icons.search), label: Text(tr('Search all parts'))),
         ),
       if (all.isEmpty)
-        const EmptyView(icon: Icons.filter_alt_outlined, title: 'No filters on file', message: 'No compatible filters are listed for this tractor. Check the part on the tractor, or search all parts.')
+        EmptyView(icon: Icons.filter_alt_outlined, title: tr('No filters on file'), message: tr('No compatible filters are listed for this tractor. Check the part on the tractor, or search all parts.'))
       else ...[
-        const Banner2('Part numbers come from the supplied lists. Never assume a part fits: check the number on the old part. Prices are approximate, not a quotation.', tone: Tone.warning, icon: Icons.warning_amber_rounded),
+        Banner2(tr('Part numbers come from the supplied lists. Never assume a part fits: check the number on the old part. Prices are approximate, not a quotation.'), tone: Tone.warning, icon: Icons.warning_amber_rounded),
         for (final f in all) ...[const SizedBox(height: TcSpace.md), PartCard(part: f, onAdd: onAddPart)],
       ],
-      if (all.isNotEmpty) Padding(padding: const EdgeInsets.only(top: TcSpace.md), child: Text('${all.length} entries', style: t.bodySmall)),
+      if (all.isNotEmpty) Padding(padding: const EdgeInsets.only(top: TcSpace.md), child: Text(tr('{length} entries', {'length': all.length}), style: t.bodySmall)),
     ]);
   }
 }
@@ -296,20 +297,20 @@ class PartCard extends StatelessWidget {
           const SizedBox(height: 6),
           _Trust(verification: f.verification, tier: f.tier),
           const SizedBox(height: 6),
-          Text('Listed for: ${modelsLabel(f.modelsText, f.qualifier)}', style: t.bodySmall),
+          Text(tr('Listed for: {1}', {'1': modelsLabel(f.modelsText, f.qualifier)}), style: t.bodySmall),
           const SizedBox(height: TcSpace.sm),
           _Refs('Original (OEM)', f.oem),
           _Refs('Other makers', f.aftermarket),
           _Refs('Interchange', f.interchange),
-          if (f.notes != null && f.notes!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Fitment note: ${f.notes}', style: t.bodySmall)),
-          if (f.intervalHoursMin != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Replace every ${rangeText(f.intervalHoursMin, f.intervalHoursMax, 'hours')}', style: t.bodySmall)),
-          if (f.otherModels.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Also listed for: ${f.otherModels.join(', ')}', style: t.bodySmall)),
-          if (f.unmatchedTokens.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Also names (not in our catalogue): ${f.unmatchedTokens.join(', ')}', style: t.bodySmall)),
+          if (f.notes != null && f.notes!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Fitment note: {notes}', {'notes': f.notes}), style: t.bodySmall)),
+          if (f.intervalHoursMin != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Replace every {1}', {'1': rangeText(f.intervalHoursMin, f.intervalHoursMax, 'hours')}), style: t.bodySmall)),
+          if (f.otherModels.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Also listed for: {1}', {'1': f.otherModels.join(', ')}), style: t.bodySmall)),
+          if (f.unmatchedTokens.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Also names (not in our catalogue): {1}', {'1': f.unmatchedTokens.join(', ')}), style: t.bodySmall)),
           _Warnings(f.warnings),
           if (_sourceLine(f.source).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_sourceLine(f.source), style: t.bodySmall)),
           if (onAdd != null && f.sparePartId != null) ...[
             const SizedBox(height: TcSpace.sm),
-            Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(key: Key('add-part-${f.entryId}'), onPressed: () => onAdd!(f), icon: const Icon(Icons.add_shopping_cart), label: const Text('Add to estimate'))),
+            Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(key: Key('add-part-${f.entryId}'), onPressed: () => onAdd!(f), icon: const Icon(Icons.add_shopping_cart), label: Text(tr('Add to estimate')))),
           ],
         ]),
       ),
@@ -358,11 +359,11 @@ class _Refs extends StatelessWidget {
 // -------------------------------------------------------------------------------------------------- maintenance
 
 String _statusLabel(String s) => switch (s) {
-      'OK' => 'On track',
-      'DUE' => 'Due now',
-      'OVERDUE' => 'Overdue',
-      'NO_HOURS' => 'Enter running hours',
-      _ => 'No service recorded',
+      'OK' => tr('On track'),
+      'DUE' => tr('Due now'),
+      'OVERDUE' => tr('Overdue'),
+      'NO_HOURS' => tr('Enter running hours'),
+      _ => tr('No service recorded'),
     };
 Tone _statusTone(String s) => switch (s) {
       'OK' => Tone.success,
@@ -386,7 +387,7 @@ class _Maintenance extends StatelessWidget {
       if (r.dueOn != null) 'or by ${r.dueOn}',
     ];
     final left = r.hoursRemaining;
-    if (left != null && r.status != 'NO_HISTORY') parts.add(left >= 0 ? '${numText(left)} h left' : '${numText(-left)} h past due');
+    if (left != null && r.status != 'NO_HISTORY') parts.add(left >= 0 ? tr('{1} h left', {'1': numText(left)}) : tr('{1} h past due', {'1': numText(-left)}));
     return parts.join(' · ');
   }
 
@@ -398,21 +399,21 @@ class _Maintenance extends StatelessWidget {
       const Banner2(intelIndicativeNotice, tone: Tone.warning, icon: Icons.warning_amber_rounded),
       const SizedBox(height: TcSpace.md),
       SectionCard(
-        title: 'Running hours',
+        title: tr('Running hours'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.tractor.engineHours == null ? 'Not entered yet' : '${numText(p.tractor.engineHours)} hours', key: const Key('intel-hours'), style: t.headlineSmall),
-          if (p.tractor.engineHoursUpdatedAt != null) Text('Updated ${dayText(DateTime.tryParse(p.tractor.engineHoursUpdatedAt!)?.toLocal())}', style: t.bodySmall),
+          Text(p.tractor.engineHours == null ? tr('Not entered yet') : '${numText(p.tractor.engineHours)} hours', key: const Key('intel-hours'), style: t.headlineSmall),
+          if (p.tractor.engineHoursUpdatedAt != null) Text(tr('Updated {1}', {'1': dayText(DateTime.tryParse(p.tractor.engineHoursUpdatedAt!)?.toLocal())}), style: t.bodySmall),
           if (onUpdateHours != null) ...[
             const SizedBox(height: TcSpace.sm),
-            FilledButton.tonalIcon(key: const Key('intel-update-hours-2'), onPressed: onUpdateHours, icon: const Icon(Icons.speed), label: const Text('Update running hours')),
+            FilledButton.tonalIcon(key: const Key('intel-update-hours-2'), onPressed: onUpdateHours, icon: const Icon(Icons.speed), label: Text(tr('Update running hours'))),
           ],
         ]),
       ),
       const SizedBox(height: TcSpace.md),
       SectionCard(
-        title: 'Service reminders',
+        title: tr('Service reminders'),
         child: p.reminders.isEmpty
-            ? Text('No service intervals are on file for this tractor.', style: t.bodyMedium)
+            ? Text(tr('No service intervals are on file for this tractor.'), style: t.bodyMedium)
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final r in p.reminders)
                   Padding(
@@ -421,16 +422,16 @@ class _Maintenance extends StatelessWidget {
                       Row(children: [Expanded(child: Text(r.label, style: t.titleSmall)), StatusChip(_statusLabel(r.status), tone: _statusTone(r.status))]),
                       const SizedBox(height: 2),
                       Text(_reminderText(r), style: t.bodyMedium),
-                      if (r.source.isNotEmpty) Text('Interval from: ${r.source}', style: t.bodySmall),
+                      if (r.source.isNotEmpty) Text(tr('Interval from: {source}', {'source': r.source}), style: t.bodySmall),
                     ]),
                   ),
-                if (!p.inspectionConfigured) Padding(padding: const EdgeInsets.only(top: 6), child: Text('General inspection: no interval has been set yet, so there is no reminder for it.', style: t.bodySmall)),
+                if (!p.inspectionConfigured) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('General inspection: no interval has been set yet, so there is no reminder for it.'), style: t.bodySmall)),
               ]),
       ),
       if (p.schedule.any((s) => s.ruleText != null || s.fitmentCheck != null)) ...[
         const SizedBox(height: TcSpace.md),
         SectionCard(
-          title: 'Technical notes and fitment checks',
+          title: tr('Technical notes and fitment checks'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final s in p.schedule.where((s) => s.ruleText != null || s.fitmentCheck != null))
               Padding(
@@ -438,7 +439,7 @@ class _Maintenance extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${s.label}${s.interval == null ? '' : ' · ${s.interval}'}', style: t.titleSmall),
                   if (s.ruleText != null) Text(s.ruleText!, style: t.bodyMedium),
-                  if (s.fitmentCheck != null) Text('Before fitting: ${s.fitmentCheck}', style: t.bodyMedium),
+                  if (s.fitmentCheck != null) Text(tr('Before fitting: {fitmentCheck}', {'fitmentCheck': s.fitmentCheck}), style: t.bodyMedium),
                   Text(s.verification.label, style: t.bodySmall),
                 ]),
               ),
@@ -447,10 +448,10 @@ class _Maintenance extends StatelessWidget {
       ],
       const SizedBox(height: TcSpace.md),
       SectionCard(
-        title: 'Service history',
-        trailing: onRecordService == null ? null : IconButton(key: const Key('intel-record-service'), tooltip: 'Record a replaced part or service', onPressed: onRecordService, icon: const Icon(Icons.add_circle_outline)),
+        title: tr('Service history'),
+        trailing: onRecordService == null ? null : IconButton(key: const Key('intel-record-service'), tooltip: tr('Record a replaced part or service'), onPressed: onRecordService, icon: const Icon(Icons.add_circle_outline)),
         child: p.services.isEmpty
-            ? Text('No service or replaced parts recorded yet. They appear here after each visit.', key: const Key('intel-no-history'), style: t.bodyMedium)
+            ? Text(tr('No service or replaced parts recorded yet. They appear here after each visit.'), key: const Key('intel-no-history'), style: t.bodyMedium)
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final s in p.services)
                   Padding(
@@ -465,7 +466,7 @@ class _Maintenance extends StatelessWidget {
       if (p.hours.length > 1) ...[
         const SizedBox(height: TcSpace.md),
         SectionCard(
-          title: 'Hours entered',
+          title: tr('Hours entered'),
           child: Column(children: [
             for (final h in p.hours.take(6)) LabeledValue(dayText(h.at), '${numText(h.hours)} h · ${humanize(h.source)}'),
           ]),
@@ -483,9 +484,9 @@ Future<double?> askRunningHours(BuildContext context, {double? current}) {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: const Text('Running hours'),
+        title: Text(tr('Running hours')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(current == null ? 'Enter the hours on the meter now.' : 'It was ${numText(current)} hours. Enter the hours on the meter now. They cannot go down.'),
+          Text(current == null ? tr('Enter the hours on the meter now.') : tr('It was {1} hours. Enter the hours on the meter now. They cannot go down.', {'1': numText(current)})),
           const SizedBox(height: 12),
           TextField(
             key: const Key('hours-input'),
@@ -493,20 +494,20 @@ Future<double?> askRunningHours(BuildContext context, {double? current}) {
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,6}(\.\d?)?'))],
-            decoration: InputDecoration(labelText: 'Hours', errorText: error),
+            decoration: InputDecoration(labelText: tr('Hours'), errorText: error),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             key: const Key('hours-save'),
             onPressed: () {
               final v = double.tryParse(c.text.trim());
-              if (v == null) return setLocal(() => error = 'Enter a number like 1250 or 1250.5.');
-              if (current != null && v < current) return setLocal(() => error = 'That is lower than the ${numText(current)} hours already recorded.');
+              if (v == null) return setLocal(() => error = tr('Enter a number like 1250 or 1250.5.'));
+              if (current != null && v < current) return setLocal(() => error = tr('That is lower than the {1} hours already recorded.', {'1': numText(current)}));
               Navigator.pop(ctx, v);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),

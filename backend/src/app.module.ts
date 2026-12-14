@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { CommonModule } from './common/common.module.js';
 import { ENV_FILE } from './config/env-file.js';
 import { validateEnv } from './config/env.validation.js';
+import { AccountModule } from './modules/account/account.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
@@ -19,6 +20,7 @@ import { JobsModule } from './modules/jobs/jobs.module.js';
 import { MoneyModule } from './modules/money/money.module.js';
 import { PlatformSettingsModule } from './modules/platform-settings/platform-settings.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { UsageAnalyticsModule } from './modules/usage-analytics/usage-analytics.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -49,6 +51,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     JobsModule,
     MessagingModule,
     ReportsModule,
+    UsageAnalyticsModule,
+    AccountModule,
     HealthModule,
   ],
 })

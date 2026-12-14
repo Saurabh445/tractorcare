@@ -32,7 +32,7 @@ function EditPart({ d, onClose }: { d: FilterDetail; onClose: () => void }) {
         <Field label="Fitment notes">{(id) => <Textarea id={id} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Offer this part to mechanics</label>
         {run.isError && <Notice tone="danger">{run.error.message}</Notice>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button type="submit" disabled={run.isPending}>{run.isPending ? 'Saving…' : 'Save'}</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button type="submit" loading={run.isPending}>{run.isPending ? 'Saving…' : 'Save'}</Button></div>
       </form>
     </Modal>
   );
@@ -109,7 +109,7 @@ export default function FilterDetailPage() {
                 {rows.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                     <span><strong>{[r.brand, r.partNumber ?? r.description].filter(Boolean).join(' ') || r.rawText}</strong>{r.priceHint !== null && <span className="text-text-muted"> · ≈ ₹{r.priceHint}</span>}{r.note && <span className="text-text-muted"> · {r.note}</span>}{r.inSet && <> <Badge>in a set</Badge></>}</span>
-                    {canWrite && <span className="flex gap-1"><Button small variant="ghost" onClick={() => setRefForm({ reference: r })}>Correct</Button><Button small variant="ghost" disabled={delRef.isPending} onClick={() => confirm(`Remove ${r.partNumber ?? r.brand}?`) && delRef.mutate(r.id)}>Remove</Button></span>}
+                    {canWrite && <span className="flex gap-1"><Button small variant="ghost" onClick={() => setRefForm({ reference: r })}>Correct</Button><Button small variant="ghost" loading={delRef.isPending} onClick={() => confirm(`Remove ${r.partNumber ?? r.brand}?`) && delRef.mutate(r.id)}>Remove</Button></span>}
                   </li>
                 ))}
               </ul>
@@ -125,7 +125,7 @@ export default function FilterDetailPage() {
           {d.fitments.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span><TierBadge tier={f.tier} /> <strong>{f.model ? `${f.model.brand} ${f.model.name}` : f.brand ? `${f.brand.name}: ${f.token}` : f.token}</strong>{f.model && f.model.name !== f.token && <span className="text-text-muted"> (listed as “{f.token}”)</span>}{f.isManual && <> <Badge tone="info">Added by an admin</Badge></>}{f.note && <span className="block text-xs text-text-muted">{f.note}</span>}</span>
-              {canWrite && <Button small variant="ghost" disabled={delFit.isPending} onClick={() => confirm('Remove this model from the part?') && delFit.mutate(f.id)}>Remove</Button>}
+              {canWrite && <Button small variant="ghost" loading={delFit.isPending} onClick={() => confirm('Remove this model from the part?') && delFit.mutate(f.id)}>Remove</Button>}
             </li>
           ))}
           {d.fitments.length === 0 && <li className="py-2 text-sm text-text-muted">No models tied.</li>}

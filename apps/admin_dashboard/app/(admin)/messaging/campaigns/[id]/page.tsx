@@ -80,7 +80,7 @@ export default function CampaignPage() {
           {c.runCount > 0 && (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
               <Kpi label="Sent" value={s.sent} icon="send" tone="primary" />
-              <Kpi label="Delivered" value={pct(s.delivered, s.sent)} hint={`${s.delivered} of ${s.sent}`} icon="check" tone="primary" />
+              <Kpi label="Delivered" value={pct(s.delivered, s.sent)} hint={`${s.delivered} of ${s.sent}${s.failed ? ` · ${s.failed} failed` : ' · 0 failed'}`} icon="check" tone="primary" />
               <Kpi label="Read" value={pct(s.read, s.sent)} hint={`${s.read} of ${s.sent}`} icon="bell" tone="accent" />
               <Kpi label="Pressed the button" value={pct(s.clicked, s.sent)} hint={`${s.clicked} of ${s.sent}`} icon="arrowRight" tone="brand" />
               <Kpi label="Booked after" value={s.booked} hint="Within 14 days of pressing Book service" icon="calendar" tone="brand" />

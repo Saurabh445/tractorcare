@@ -53,7 +53,11 @@ class BookingCard extends StatelessWidget {
                 '${booking.tractorName} · ${dayText(booking.scheduledStart)}',
                 style: t.bodySmall,
               ),
-              Text(booking.slotLabel, style: t.bodySmall),
+              Text(tr(booking.slotLabel), style: t.bodySmall),
+              if (_stepOf(booking.status) case final step?) ...[
+                const SizedBox(height: 10),
+                _StepBar(done: step),
+              ],
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -77,6 +81,59 @@ class BookingCard extends StatelessWidget {
         ),
       ),
     ),
+    );
+  }
+}
+
+/// Roughly how far along the 14-step tracker a booking is, from its status alone (the list does not carry the full
+/// tracker; the booking screen shows the exact steps). Null for a cancelled booking: no bar.
+int? _stepOf(String status) => switch (status) {
+      'REQUESTED' => 1,
+      'UNDER_REVIEW' || 'QUOTE_SENT' || 'SEARCHING' || 'UNASSIGNED' => 2,
+      'ASSIGNED' => 3,
+      'EN_ROUTE' => 5,
+      'ARRIVED' => 6,
+      'INSPECTING' => 7,
+      'AWAITING_APPROVAL' => 9,
+      'IN_PROGRESS' => 10,
+      'COMPLETION_PENDING' => 11,
+      'COMPLETED' => 14,
+      _ => null,
+    };
+
+/// The step-progress bar on a booking card: 14 short segments, the done ones in green, the current one in red.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.done});
+  final int done;
+
+  @override
+  Widget build(BuildContext context) {
+    const total = 14;
+    return Semantics(
+      label: tr('Step {1} of {2}', {'1': done, '2': total}),
+      child: ExcludeSemantics(
+        child: Row(
+          key: const Key('booking-step-bar'),
+          children: [
+            for (var i = 1; i <= total; i++) ...[
+              Expanded(
+                child: Container(
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: i < done || done == total
+                        ? TcColors.secondary
+                        : i == done
+                        ? TcColors.brand
+                        : TcColors.border,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              if (i < total) const SizedBox(width: 3),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

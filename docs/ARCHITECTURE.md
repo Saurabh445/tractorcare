@@ -411,7 +411,7 @@ pair under WCAG AA (4.5:1). Full guide: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 | Type | `Inter` then `Noto Sans Devanagari` then the system stack (English + Hindi, D4); nothing bundled yet | temporary |
 | Spacing / radius / touch target | 4-px scale / 6, 10, 16 px / 48 px minimum | derived |
 
-Brand name **TractorCare** and the text-based logo are temporary. The name is read from the `brand.name` platform
+Brand name **TractorMitra** (renamed from TractorCare on 2026-12-11) and the text-based logo are temporary. The name is read from the `brand.name` platform
 setting, not typed into screens, so it can be replaced without code changes (rules in `DESIGN_SYSTEM.md`).
 Status colours map from one enum (booking, payment, mechanic approval) so "Completed" looks the same everywhere, always
 paired with text or an icon, never colour alone.

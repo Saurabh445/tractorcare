@@ -44,7 +44,7 @@ class TractorIntelligenceScreen extends ConsumerWidget {
       () => ref
           .read(apiClientProvider)
           .put('mechanic/jobs/$jobId/tractor-hours', body: {'hours': hours}),
-      success: 'Hours saved.',
+      success: tr('Hours saved.'),
     );
     if (ok) ref.invalidate(jobProvider(jobId));
   }
@@ -57,7 +57,7 @@ class TractorIntelligenceScreen extends ConsumerWidget {
       () => ref
           .read(apiClientProvider)
           .post('mechanic/jobs/$jobId/service-records', body: body),
-      success: 'Recorded on the tractor\'s history.',
+      success: tr("Recorded on the tractor's history."),
     );
     if (ok) ref.invalidate(jobProvider(jobId));
   }
@@ -66,18 +66,18 @@ class TractorIntelligenceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final job = ref.watch(jobProvider(jobId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Tractor Intelligence')),
+      appBar: AppBar(title: Text(tr('Tractor Intelligence'))),
       body: AsyncView<BookingDetail>(
         value: job,
         onRetry: () => ref.invalidate(jobProvider(jobId)),
         builder: (b) {
           final p = b.tractorIntelligence;
           if (p == null) {
-            return const EmptyView(
+            return EmptyView(
               icon: Icons.agriculture_outlined,
-              title: 'No profile for this tractor',
+              title: tr('No profile for this tractor'),
               message:
-                  'The customer\'s tractor is not in our catalogue. Check the tractor itself.',
+                  tr("The customer's tractor is not in our catalogue. Check the tractor itself."),
             );
           }
           final live = !terminalStatuses.contains(b.status);
@@ -113,14 +113,14 @@ Future<Map<String, dynamic>?> _askServiceRecord(BuildContext context) {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: const Text('Record on the tractor\'s history'),
+        title: Text(tr("Record on the tractor's history")),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'What did you service or replace? The next reminder counts from this.',
+              Text(
+                tr('What did you service or replace? The next reminder counts from this.'),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -130,7 +130,7 @@ Future<Map<String, dynamic>?> _askServiceRecord(BuildContext context) {
                   for (final (code, label) in _tasks)
                     ChoiceChip(
                       key: Key('task-$code'),
-                      label: Text(label),
+                      label: Text(tr(label)),
                       selected: task == code,
                       onSelected: (_) => setLocal(() {
                         task = code;
@@ -146,17 +146,17 @@ Future<Map<String, dynamic>?> _askServiceRecord(BuildContext context) {
                 key: const Key('record-description'),
                 controller: description,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'What was done',
-                  hintText: 'Engine oil filter replaced',
+                decoration: InputDecoration(
+                  labelText: tr('What was done'),
+                  hintText: tr('Engine oil filter replaced'),
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 key: const Key('record-part'),
                 controller: part,
-                decoration: const InputDecoration(
-                  labelText: 'Part number fitted (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Part number fitted (optional)'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -166,9 +166,9 @@ Future<Map<String, dynamic>?> _askServiceRecord(BuildContext context) {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Hours on the meter (optional)',
-                  helperText: 'Left empty, the tractor\'s current hours are used.',
+                decoration: InputDecoration(
+                  labelText: tr('Hours on the meter (optional)'),
+                  helperText: tr("Left empty, the tractor's current hours are used."),
                 ),
               ),
               if (error != null)
@@ -185,18 +185,18 @@ Future<Map<String, dynamic>?> _askServiceRecord(BuildContext context) {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             key: const Key('record-save'),
             onPressed: () {
               final text = description.text.trim();
               if (text.length < 3) {
-                return setLocal(() => error = 'Say what was done.');
+                return setLocal(() => error = tr('Say what was done.'));
               }
               final h = hours.text.trim();
               if (h.isNotEmpty && double.tryParse(h) == null) {
-                return setLocal(() => error = 'Hours must be a number.');
+                return setLocal(() => error = tr('Hours must be a number.'));
               }
               Navigator.pop(ctx, {
                 'task': ?task,
@@ -206,7 +206,7 @@ Future<Map<String, dynamic>?> _askServiceRecord(BuildContext context) {
                 if (h.isNotEmpty) 'engineHours': double.parse(h),
               });
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),

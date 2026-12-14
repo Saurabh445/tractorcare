@@ -11,7 +11,7 @@ import { api } from '@/lib/api';
 import { dateTime, statusTone, words } from '@/lib/format';
 
 interface Detail {
-  id: string; fullName: string; phone: string | null; userStatus: string; approvalStatus: string; isAvailable: boolean; district: string | null; state: string | null;
+  id: string; fullName: string; phone: string | null; userStatus: string; approvalStatus: string; isAvailable: boolean; availabilityUpdatedAt: string | null; district: string | null; state: string | null;
   experienceYears: number | null; jobsCompleted: number; ratingAvg: string; ratingCount: number; createdAt: string; addressLine: string | null; villageTown: string | null; pincode: string | null;
   workshopName: string | null; workshopAddress: string | null; rejectionReason: string | null; suspensionReason: string | null; reviewedAt: string | null;
   skills: string[]; serviceAreas: { label: string; centerLat: number; centerLng: number; radiusKm: number }[]; documents: { id: string; type: string; status: string }[];
@@ -37,7 +37,7 @@ export default function MechanicDetailPage() {
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/mechanics" className="text-primary hover:underline">← Mechanics</Link></p>
-      <PageHeader title={m.fullName} subtitle={<><Badge tone={statusTone(m.approvalStatus)}>{words(m.approvalStatus)}</Badge> {m.isAvailable && <Badge tone="success">On duty</Badge>}</>}
+      <PageHeader title={m.fullName} subtitle={<><Badge tone={statusTone(m.approvalStatus)}>{words(m.approvalStatus)}</Badge> {m.approvalStatus === 'APPROVED' && (m.isAvailable ? <Badge tone="success">On duty</Badge> : <Badge tone="neutral">Off duty</Badge>)}{m.availabilityUpdatedAt && <span className="ml-1 text-xs text-text-muted">since {dateTime(m.availabilityUpdatedAt)}</span>}</>}
         actions={canApprove && (
           <>
             {m.approvalStatus === 'PENDING' && <><Button onClick={() => setDialog('approve')}>Approve</Button><Button variant="danger" onClick={() => setDialog('reject')}>Reject</Button></>}

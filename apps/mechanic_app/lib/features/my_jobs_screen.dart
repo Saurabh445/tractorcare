@@ -15,31 +15,31 @@ class MyJobsScreen extends ConsumerWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My jobs'),
-          bottom: const TabBar(
+          title: Text(tr('My jobs')),
+          bottom: TabBar(
             indicatorColor: TcColors.primary,
             labelColor: TcColors.primary,
             unselectedLabelColor: TcColors.textMuted,
             labelStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             tabs: [
-              Tab(text: 'Open'),
-              Tab(text: 'History'),
+              Tab(text: tr('Open')),
+              Tab(text: tr('History')),
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: [
             _JobList(
               scope: 'active',
               emptyIcon: Icons.build_outlined,
-              emptyTitle: 'No open jobs',
-              emptyMessage: 'When our team assigns you a job it appears here.',
+              emptyTitle: tr('No open jobs'),
+              emptyMessage: tr('When our team assigns you a job it appears here.'),
             ),
             _JobList(
               scope: 'history',
               emptyIcon: Icons.history,
-              emptyTitle: 'No past jobs yet',
-              emptyMessage: 'Completed and cancelled jobs appear here.',
+              emptyTitle: tr('No past jobs yet'),
+              emptyMessage: tr('Completed and cancelled jobs appear here.'),
             ),
           ],
         ),

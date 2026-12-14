@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsEnum, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
@@ -15,6 +15,35 @@ export class HoursDto {
   @Min(0)
   @Max(200000)
   hours!: number;
+}
+
+/** A customer's or mechanic's new reading. */
+export class RecordHoursDto extends HoursDto {
+  @ApiPropertyOptional({ description: 'A random id the app makes once per submission: repeating it saves nothing new', example: '0f8c2b7e-reading-1' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{8,64}$/)
+  clientRef?: string;
+
+  @ApiPropertyOptional({ description: 'The person checked the meter after the server asked to confirm an unusual reading (422 HOURS_CONFIRM_REQUIRED)' })
+  @IsOptional()
+  @IsBoolean()
+  confirm?: boolean;
+}
+
+/** The right figure for a wrong reading, and why. */
+export class CorrectHoursDto extends HoursDto {
+  @ApiProperty({ description: 'What was wrong', example: 'I typed one zero too many' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
+}
+
+export class PageQueryDto {
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page?: number;
+  @ApiPropertyOptional({ default: 50 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) pageSize?: number;
 }
 
 export class ServiceRecordDto {

@@ -95,16 +95,21 @@ export class CampaignsService {
   // ---------------------------------------------------------------------------------------------------- audience
 
   /** Who an audience means: one recipient per customer for a custom message, one per tractor for a recommendation. */
-  async recipients(db: DbClient, t: Pick<Targeting, 'kind' | 'audience'>): Promise<Recipient[]> {
-    const a = t.audience;
-    if (isEmptyAudience(a)) return [];
-    const live = tractorFilterWhere({});
+  /** The live tractors an audience covers (null: none, for an audience with no tractor in it at all). */
+  private audienceTractors(a: Audience): Prisma.TractorWhereInput | null {
     const ors: Prisma.TractorWhereInput[] = [];
     if (a.tractorIds?.length) ors.push({ id: { in: a.tractorIds } });
     if (a.customerIds?.length) ors.push({ customerId: { in: a.customerIds } });
     if (hasFilters(a)) ors.push(tractorFilterWhere(a));
     else if (a.allCustomers) ors.push({});
-    const tractors = ors.length ? await db.tractor.findMany({ where: { AND: [live, { OR: ors }] }, select: tractorSelect, orderBy: { createdAt: 'asc' }, take: MAX_RECIPIENTS + 1 }) : [];
+    return ors.length ? { AND: [tractorFilterWhere({}), { OR: ors }] } : null;
+  }
+
+  async recipients(db: DbClient, t: Pick<Targeting, 'kind' | 'audience'>): Promise<Recipient[]> {
+    const a = t.audience;
+    if (isEmptyAudience(a)) return [];
+    const where = this.audienceTractors(a);
+    const tractors = where ? await db.tractor.findMany({ where, select: tractorSelect, orderBy: { createdAt: 'asc' }, take: MAX_RECIPIENTS + 1 }) : [];
 
     if (t.kind === 'RECOMMENDATION') {
       return tractors.map((tr) => ({ userId: tr.customer.userId, customerId: tr.customer.id, customerName: tr.customer.fullName, tractor: tr }));
@@ -199,11 +204,17 @@ export class CampaignsService {
 
   async previewAudience(t: Targeting) {
     const list = await this.recipients(this.prisma, t);
-    if (list.length > MAX_RECIPIENTS) return { tooMany: true, max: MAX_RECIPIENTS, total: list.length, send: 0, optedOut: 0, incompatible: 0, notDue: 0, verified: 0, sample: [] };
+    const where = isEmptyAudience(t.audience) ? null : this.audienceTractors(t.audience);
+    const tractors = where ? await this.prisma.tractor.count({ where }) : 0;
+    if (list.length > MAX_RECIPIENTS) return { tooMany: true, max: MAX_RECIPIENTS, total: list.length, send: 0, optedOut: 0, incompatible: 0, notDue: 0, verified: 0, tractors, customers: 0, sample: [] };
     const evaluated = await this.evaluate(this.prisma, t, list);
     const count = (o: RecipientOutcome) => evaluated.filter((e) => e.outcome === o).length;
     return {
       tooMany: false,
+      // For the confirmation step: the tractors the audience covers, and the distinct people who will actually receive it
+      // (a custom message goes to each customer once however many of their tractors were chosen).
+      tractors,
+      customers: new Set(evaluated.filter((e) => e.outcome === 'SEND').map((e) => e.customerId)).size,
       max: MAX_RECIPIENTS,
       total: evaluated.length,
       send: count('SEND'),
@@ -523,13 +534,15 @@ export class CampaignsService {
   /** Sent, delivered, read and pressed, per campaign; and how many of those who pressed "Book service" booked within 14 days. */
   async stats(ids: string[]): Promise<Map<string, Stats>> {
     if (ids.length === 0) return new Map();
-    const rows = await this.prisma.$queryRaw<{ campaign_id: string; sent: bigint; delivered: bigint; read: bigint; clicked: bigint; archived: bigint; booked: bigint }[]>`
+    const rows = await this.prisma.$queryRaw<{ campaign_id: string; sent: bigint; delivered: bigint; read: bigint; clicked: bigint; archived: bigint; booked: bigint; failed: bigint }[]>`
       SELECT n.campaign_id,
              count(*) AS sent,
              count(n.delivered_at) AS delivered,
              count(n.read_at) AS read,
              count(n.clicked_at) AS clicked,
              count(n.archived_at) AS archived,
+             -- A push the push service refused, and the app has not fetched the message since.
+             count(*) FILTER (WHERE n.push_state = 'FAILED' AND n.delivered_at IS NULL) AS failed,
              count(*) FILTER (WHERE n.click_action = 'BOOK_SERVICE' AND EXISTS (
                SELECT 1 FROM bookings b JOIN customers c ON c.id = b.customer_id
                WHERE c.user_id = n.user_id AND b.created_at >= n.clicked_at AND b.created_at < n.clicked_at + interval '14 days'
@@ -537,7 +550,7 @@ export class CampaignsService {
         FROM notifications n
        WHERE n.campaign_id = ANY(${ids}::uuid[])
        GROUP BY n.campaign_id`;
-    return new Map(rows.map((r) => [r.campaign_id, { sent: Number(r.sent), delivered: Number(r.delivered), read: Number(r.read), clicked: Number(r.clicked), archived: Number(r.archived), booked: Number(r.booked) }]));
+    return new Map(rows.map((r) => [r.campaign_id, { sent: Number(r.sent), delivered: Number(r.delivered), read: Number(r.read), clicked: Number(r.clicked), archived: Number(r.archived), booked: Number(r.booked), failed: Number(r.failed) }]));
   }
 
   async detail(id: string) {
@@ -646,5 +659,7 @@ export interface Stats {
   clicked: number;
   archived: number;
   booked: number;
+  /** Push refused and not fetched by the app since. */
+  failed: number;
 }
-const emptyStats = (): Stats => ({ sent: 0, delivered: 0, read: 0, clicked: 0, archived: 0, booked: 0 });
+const emptyStats = (): Stats => ({ sent: 0, delivered: 0, read: 0, clicked: 0, archived: 0, booked: 0, failed: 0 });

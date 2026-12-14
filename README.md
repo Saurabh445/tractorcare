@@ -1,6 +1,6 @@
-# TractorCare — tractor service platform
+# TractorMitra — tractor service platform
 
-> **TractorCare is a temporary working name.** It lives in one setting (`brand.name`) and one pair of logo files, so it
+> **TractorMitra is the working name** (renamed from TractorCare on 2026-12-11; package ids, database and container names keep `tractorcare`). It lives in one setting (`brand.name`) and one pair of logo files, so it
 > can be replaced without code changes. See `docs/DESIGN_SYSTEM.md`.
 
 A marketplace connecting tractor owners with verified mechanics. One backend serves three interfaces:

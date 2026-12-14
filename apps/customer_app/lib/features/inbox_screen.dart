@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tractor_core/tractor_core.dart';
 
-/// The inbox: booking updates, maintenance reminders, recommendations and messages from the TractorCare team.
+/// The inbox: booking updates, maintenance reminders, recommendations and messages from the TractorMitra team.
 /// [history] also lists the ones that no longer apply (a reminder for a service since done).
 final inboxProvider = FutureProvider.autoDispose.family<NotificationFeed, bool>((ref, history) async {
   // The bell's feed refreshes every few seconds; follow it so a new message shows here at once.
@@ -16,12 +16,12 @@ final inboxProvider = FutureProvider.autoDispose.family<NotificationFeed, bool>(
 });
 
 /// The tabs at the top of the inbox and the categories each one shows.
-const inboxTabs = <({String key, String label, Set<String> categories})>[
-  (key: 'all', label: 'All', categories: {}),
-  (key: 'bookings', label: 'Bookings', categories: {'BOOKING'}),
-  (key: 'maintenance', label: 'Maintenance', categories: {'MAINTENANCE', 'ENGINE_OIL', 'SERVICE', 'SEASONAL'}),
-  (key: 'parts', label: 'Parts', categories: {'SPARE_PARTS'}),
-  (key: 'offers', label: 'Offers & news', categories: {'OFFER', 'SERVICE_CAMP', 'ANNOUNCEMENT', 'URGENT'}),
+List<({String key, String label, Set<String> categories})> get inboxTabs => <({String key, String label, Set<String> categories})>[
+  (key: 'all', label: tr('All'), categories: {}),
+  (key: 'bookings', label: tr('Bookings'), categories: {'BOOKING'}),
+  (key: 'maintenance', label: tr('Maintenance'), categories: {'MAINTENANCE', 'ENGINE_OIL', 'SERVICE', 'SEASONAL'}),
+  (key: 'parts', label: tr('Parts'), categories: {'SPARE_PARTS'}),
+  (key: 'offers', label: tr('Offers & news'), categories: {'OFFER', 'SERVICE_CAMP', 'ANNOUNCEMENT', 'URGENT'}),
 ];
 
 const categoryLabels = {
@@ -39,9 +39,9 @@ const categoryLabels = {
 
 /// Where a recommendation's advice comes from, said plainly.
 ({String label, Tone tone, IconData icon})? basisLook(String? basis) => switch (basis) {
-      'VERIFIED_TECHNICAL' => (label: 'Verified for your tractor', tone: Tone.success, icon: Icons.verified_outlined),
-      'SUPPLIED_DATA' => (label: 'From supplied data', tone: Tone.warning, icon: Icons.info_outline),
-      'MANUAL' => (label: 'From our service team', tone: Tone.neutral, icon: Icons.person_outline),
+      'VERIFIED_TECHNICAL' => (label: tr('Verified for your tractor'), tone: Tone.success, icon: Icons.verified_outlined),
+      'SUPPLIED_DATA' => (label: tr('From supplied data'), tone: Tone.warning, icon: Icons.info_outline),
+      'MANUAL' => (label: tr('From our service team'), tone: Tone.neutral, icon: Icons.person_outline),
       _ => null,
     };
 
@@ -110,11 +110,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final tab = inboxTabs.firstWhere((x) => x.key == _tab);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         actions: [
           if ((data?.unreadCount ?? 0) > 0)
-            IconButton(key: const Key('mark-all-read'), tooltip: 'Mark all as read', onPressed: () => markAllNotificationsRead(ref), icon: const Icon(Icons.done_all)),
-          IconButton(key: const Key('notification-settings'), tooltip: 'What you receive', onPressed: () => context.push('/notification-settings'), icon: const Icon(Icons.tune)),
+            IconButton(key: const Key('mark-all-read'), tooltip: tr('Mark all as read'), onPressed: () => markAllNotificationsRead(ref), icon: const Icon(Icons.done_all)),
+          IconButton(key: const Key('notification-settings'), tooltip: tr('What you receive'), onPressed: () => context.push('/notification-settings'), icon: const Icon(Icons.tune)),
         ],
       ),
       body: Column(children: [
@@ -162,9 +162,9 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   padding: const EdgeInsets.fromLTRB(TcSpace.lg, TcSpace.xs, TcSpace.lg, TcSpace.xl),
                   children: [
                     if (items.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 80),
-                        child: EmptyView(icon: Icons.notifications_none, title: 'Nothing here yet', message: 'Booking updates, maintenance reminders and advice for your tractor will appear here.'),
+                        child: EmptyView(icon: Icons.notifications_none, title: tr('Nothing here yet'), message: tr('Booking updates, maintenance reminders and advice for your tractor will appear here.')),
                       ),
                     for (final n in items) Padding(padding: const EdgeInsets.only(bottom: TcSpace.md), child: NotificationCard(note: n, onTap: () => _open(n))),
                     const SizedBox(height: TcSpace.sm),
@@ -173,7 +173,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                         key: const Key('inbox-history'),
                         onPressed: () => setState(() => _history = !_history),
                         icon: Icon(_history ? Icons.history_toggle_off : Icons.history),
-                        label: Text(_history ? 'Hide reminders that no longer apply' : 'Show earlier reminders too'),
+                        label: Text(_history ? tr('Hide reminders that no longer apply') : tr('Show earlier reminders too')),
                       ),
                     ),
                   ],
@@ -230,7 +230,7 @@ class NotificationCard extends ConsumerWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
-                        [categoryLabels[note.category] ?? 'Update', if (note.tractorName != null) note.tractorName!].join(' · '),
+                        [tr(categoryLabels[note.category] ?? tr('Update')), if (note.tractorName != null) note.tractorName!].join(' · '),
                         style: t.labelSmall?.copyWith(color: TcColors.textMuted, fontWeight: FontWeight.w600),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -245,9 +245,9 @@ class NotificationCard extends ConsumerWidget {
                 Text(note.body, style: t.bodyMedium, maxLines: compact ? 2 : 6, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: TcSpace.sm),
                 Wrap(spacing: TcSpace.sm, runSpacing: TcSpace.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  if (note.priority == 'URGENT') const StatusChip('Urgent', tone: Tone.danger) else if (note.priority == 'HIGH') const StatusChip('Important', tone: Tone.brand),
+                  if (note.priority == 'URGENT') StatusChip(tr('Urgent'), tone: Tone.danger) else if (note.priority == 'HIGH') StatusChip(tr('Important'), tone: Tone.brand),
                   if (basis != null) _BasisChip(basis),
-                  if (note.isArchived) const StatusChip('No longer needed'),
+                  if (note.isArchived) StatusChip(tr('No longer needed')),
                   Text(timeAgo(note.createdAt), style: t.bodySmall?.copyWith(color: TcColors.textMuted)),
                 ]),
                 if (note.action != null && !note.isArchived) ...[
@@ -261,7 +261,7 @@ class NotificationCard extends ConsumerWidget {
                         if (!note.isRead) unawaited(markNotificationRead(ref, note.id));
                         runNotificationAction(context, ref, note);
                       },
-                      child: Text(note.action!.label),
+                      child: Text(tr(note.action!.label)),
                     ),
                   ),
                 ],
@@ -283,7 +283,7 @@ class _BasisChip extends StatelessWidget {
     final c = toneColors(look.tone);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(TcRadius.full)),
+      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(TcRadius.sm + 2)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(look.icon, size: 14, color: c.fg),
         const SizedBox(width: 4),
@@ -299,6 +299,7 @@ Future<void> showNotificationDetail(BuildContext context, WidgetRef ref, AppNoti
   final basis = n.isRecommendation ? basisLook(n.basis) : null;
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheet) {
@@ -308,7 +309,7 @@ Future<void> showNotificationDetail(BuildContext context, WidgetRef ref, AppNoti
           padding: const EdgeInsets.fromLTRB(TcSpace.lg, 0, TcSpace.lg, TcSpace.xl),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (n.imageUrl != null) ...[NetworkPhoto(path: n.imageUrl, height: 200, icon: Icons.image_outlined), const SizedBox(height: TcSpace.md)],
-            Text([categoryLabels[n.category] ?? 'Update', if (n.tractorName != null) n.tractorName!].join(' · '), style: t.labelMedium?.copyWith(color: TcColors.textMuted)),
+            Text([tr(categoryLabels[n.category] ?? tr('Update')), if (n.tractorName != null) n.tractorName!].join(' · '), style: t.labelMedium?.copyWith(color: TcColors.textMuted)),
             const SizedBox(height: 4),
             Text(n.title, key: const Key('notification-detail-title'), style: t.titleLarge),
             const SizedBox(height: TcSpace.md),
@@ -319,15 +320,15 @@ Future<void> showNotificationDetail(BuildContext context, WidgetRef ref, AppNoti
               const SizedBox(height: TcSpace.lg),
               Banner2(
                 switch (n.basis) {
-                  'VERIFIED_TECHNICAL' => 'This advice comes from the manufacturer\'s own figures for your tractor model, checked by our team.',
-                  'SUPPLIED_DATA' => 'This advice comes from service data we hold for your model. It has not yet been checked against the manufacturer\'s manual; your mechanic will confirm it.',
-                  _ => 'This advice was written by our service team.',
+                  'VERIFIED_TECHNICAL' => tr("This advice comes from the manufacturer's own figures for your tractor model, checked by our team."),
+                  'SUPPLIED_DATA' => tr("This advice comes from service data we hold for your model. It has not yet been checked against the manufacturer's manual; your mechanic will confirm it."),
+                  _ => tr('This advice was written by our service team.'),
                 },
                 tone: basis.tone,
                 icon: basis.icon,
               ),
             ],
-            if (n.isArchived) ...[const SizedBox(height: TcSpace.md), const Banner2('This no longer applies: the work has been done or the reminder was replaced.', icon: Icons.history)],
+            if (n.isArchived) ...[const SizedBox(height: TcSpace.md), Banner2(tr('This no longer applies: the work has been done or the reminder was replaced.'), icon: Icons.history)],
             if (n.action != null && !n.isArchived && n.action!.kind != 'VIEW_DETAILS') ...[
               const SizedBox(height: TcSpace.lg),
               SizedBox(
@@ -339,7 +340,7 @@ Future<void> showNotificationDetail(BuildContext context, WidgetRef ref, AppNoti
                     Navigator.of(sheet).pop();
                     runNotificationAction(context, ref, n);
                   },
-                  child: Text(n.action!.label),
+                  child: Text(tr(n.action!.label)),
                 ),
               ),
             ],
@@ -365,7 +366,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
 
   Future<void> _set(String key, bool value) async {
     setState(() => _pending[key] = value);
-    final ok = await runAction(context, () => ref.read(apiClientProvider).put('me/notification-preferences', body: {key: value}), success: 'Saved.');
+    final ok = await runAction(context, () => ref.read(apiClientProvider).put('me/notification-preferences', body: {key: value}), success: tr('Saved.'));
     if (!mounted) return;
     setState(() => _pending.remove(key));
     if (ok) ref.invalidate(_preferencesProvider);
@@ -375,7 +376,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   Widget build(BuildContext context) {
     final prefs = ref.watch(_preferencesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('What you receive')),
+      appBar: AppBar(title: Text(tr('What you receive'))),
       body: AsyncView<Map<String, dynamic>>(
         value: prefs,
         onRetry: () => ref.invalidate(_preferencesProvider),
@@ -385,18 +386,18 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
             SectionCard(
               padding: EdgeInsets.zero,
               child: Column(children: [
-                const ListTile(
+                ListTile(
                   leading: Icon(Icons.receipt_long_outlined),
-                  title: Text('Booking updates'),
-                  subtitle: Text('Mechanic assigned, on the way, estimate, work done. Always on.'),
+                  title: Text(tr('Booking updates')),
+                  subtitle: Text(tr('Mechanic assigned, on the way, estimate, work done. Always on.')),
                   trailing: Icon(Icons.lock_outline, size: 20, color: TcColors.textMuted),
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
                   key: const Key('pref-maintenance'),
                   secondary: const Icon(Icons.build_circle_outlined),
-                  title: const Text('Maintenance reminders'),
-                  subtitle: const Text('When an oil change or a service falls due on your tractor, and advice for it.'),
+                  title: Text(tr('Maintenance reminders')),
+                  subtitle: Text(tr('When an oil change or a service falls due on your tractor, and advice for it.')),
                   value: on('maintenance'),
                   onChanged: _pending.containsKey('maintenance') ? null : (v) => _set('maintenance', v),
                 ),
@@ -404,15 +405,15 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 SwitchListTile(
                   key: const Key('pref-promotional'),
                   secondary: const Icon(Icons.local_offer_outlined),
-                  title: const Text('Offers and news'),
-                  subtitle: const Text('Service offers, service camps and new parts.'),
+                  title: Text(tr('Offers and news')),
+                  subtitle: Text(tr('Service offers, service camps and new parts.')),
                   value: on('promotional'),
                   onChanged: _pending.containsKey('promotional') ? null : (v) => _set('promotional', v),
                 ),
               ]),
             ),
             const SizedBox(height: TcSpace.md),
-            Text('Booking updates and important notices from our team are always sent.', style: Theme.of(context).textTheme.bodySmall),
+            Text(tr('Booking updates and important notices from our team are always sent.'), style: Theme.of(context).textTheme.bodySmall),
           ]);
         },
       ),

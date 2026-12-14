@@ -24,7 +24,7 @@ export const bookingStatusLabel = (status: string): string => (status === 'REQUE
 export const mapsUrl = (lat: number | null | undefined, lng: number | null | undefined): string | null =>
   typeof lat === 'number' && typeof lng === 'number' ? `https://www.google.com/maps?q=${lat},${lng}` : null;
 
-/** brand: TractorCare red, for what is waiting on someone's action. */
+/** brand: TractorMitra red, for what is waiting on someone's action. */
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'brand';
 
 export const bookingTone = (status: string): Tone => {

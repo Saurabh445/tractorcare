@@ -10,12 +10,15 @@ Map<String, dynamic> _m(Object? v) => v is Map ? Map<String, dynamic>.from(v) : 
 List<Map<String, dynamic>> _l(Object? v) => v is List ? [for (final e in v) _m(e)] : <Map<String, dynamic>>[];
 
 class AuthUser {
-  const AuthUser({required this.id, required this.role, this.phone, this.fullName, this.mechanicApprovalStatus});
+  const AuthUser({required this.id, required this.role, this.phone, this.fullName, this.mechanicApprovalStatus, this.preferredLanguage});
   final String id;
   final String role;
   final String? phone;
   final String? fullName;
   final String? mechanicApprovalStatus;
+
+  /// "en" or "hi": the language saved in the account.
+  final String? preferredLanguage;
 
   factory AuthUser.fromJson(Map<String, dynamic> j) => AuthUser(
         id: j['id'] as String,
@@ -23,6 +26,7 @@ class AuthUser {
         phone: _s(j['phone']),
         fullName: _s(j['fullName']),
         mechanicApprovalStatus: _s(j['mechanicApprovalStatus']),
+        preferredLanguage: _s(j['preferredLanguage']),
       );
 }
 
@@ -45,22 +49,63 @@ class SocialSignInConfig {
   }
 }
 
+/// Help & Support contacts, as the team set them in the dashboard. A null field is not set up yet.
+class SupportContacts {
+  const SupportContacts({this.phone, this.whatsapp, this.email, this.hours});
+  final String? phone;
+  final String? whatsapp;
+  final String? email;
+  final String? hours;
+
+  factory SupportContacts.fromJson(Object? raw) {
+    if (raw is! Map) return const SupportContacts();
+    return SupportContacts(phone: _s(raw['phone']), whatsapp: _s(raw['whatsapp']), email: _s(raw['email']), hours: _s(raw['hours']));
+  }
+}
+
+/// Company details and the legal documents, for About.
+class LegalInfo {
+  const LegalInfo({this.companyName, this.companyAddress, this.termsVersion, this.privacyVersion, this.termsUrl, this.privacyUrl});
+  final String? companyName;
+  final String? companyAddress;
+  final String? termsVersion;
+  final String? privacyVersion;
+  final String? termsUrl;
+  final String? privacyUrl;
+
+  factory LegalInfo.fromJson(Object? raw) {
+    if (raw is! Map) return const LegalInfo();
+    return LegalInfo(
+      companyName: _s(raw['companyName']),
+      companyAddress: _s(raw['companyAddress']),
+      termsVersion: _s(raw['termsVersion']),
+      privacyVersion: _s(raw['privacyVersion']),
+      termsUrl: _s(raw['termsUrl']),
+      privacyUrl: _s(raw['privacyUrl']),
+    );
+  }
+}
+
 class PublicConfig {
-  const PublicConfig({required this.brandName, required this.devMode, this.devNotice, required this.paymentsMode, this.socialSignIn = const SocialSignInConfig()});
+  const PublicConfig({required this.brandName, required this.devMode, this.devNotice, required this.paymentsMode, this.socialSignIn = const SocialSignInConfig(), this.support = const SupportContacts(), this.legal = const LegalInfo()});
+  final SupportContacts support;
+  final LegalInfo legal;
   final String brandName;
   final bool devMode;
   final String? devNotice;
   final String paymentsMode;
   final SocialSignInConfig socialSignIn;
 
-  static const fallback = PublicConfig(brandName: 'TractorCare', devMode: false, paymentsMode: 'disabled');
+  static const fallback = PublicConfig(brandName: 'TractorMitra', devMode: false, paymentsMode: 'disabled');
 
   factory PublicConfig.fromJson(Map<String, dynamic> j) => PublicConfig(
-        brandName: _s(j['brandName']) ?? 'TractorCare',
+        brandName: _s(j['brandName']) ?? 'TractorMitra',
         devMode: j['devMode'] == true,
         devNotice: _s(j['devNotice']),
         paymentsMode: _s(j['paymentsMode']) ?? 'disabled',
         socialSignIn: SocialSignInConfig.fromJson(j['socialSignIn']),
+        support: SupportContacts.fromJson(j['support']),
+        legal: LegalInfo.fromJson(j['legal']),
       );
 }
 
@@ -196,17 +241,27 @@ class TimelineEntry {
 }
 
 class PersonRef {
-  const PersonRef({required this.id, required this.fullName, this.phone, this.ratingAvg, this.jobsCompleted});
+  const PersonRef({required this.id, required this.fullName, this.phone, this.ratingAvg, this.ratingCount, this.jobsCompleted});
   final String id;
   final String fullName;
   final String? phone;
   final String? ratingAvg;
+
+  /// How many owners have rated this mechanic. Null on older servers.
+  final int? ratingCount;
   final int? jobsCompleted;
+
+  /// The average rating to show ("4.5"), or null while nobody has rated them yet.
+  String? get ratingText {
+    final n = double.tryParse(ratingAvg ?? '');
+    if (n == null || (ratingCount ?? 0) == 0) return null;
+    return n.toStringAsFixed(1);
+  }
 
   static PersonRef? maybe(Object? v) {
     if (v is! Map) return null;
     final j = _m(v);
-    return PersonRef(id: _s(j['id']) ?? '', fullName: _s(j['fullName']) ?? '', phone: _s(j['phone']), ratingAvg: _s(j['ratingAvg']), jobsCompleted: j['jobsCompleted'] is int ? j['jobsCompleted'] as int : null);
+    return PersonRef(id: _s(j['id']) ?? '', fullName: _s(j['fullName']) ?? '', phone: _s(j['phone']), ratingAvg: _s(j['ratingAvg']), ratingCount: j['ratingCount'] is int ? j['ratingCount'] as int : null, jobsCompleted: j['jobsCompleted'] is int ? j['jobsCompleted'] as int : null);
   }
 }
 
@@ -544,6 +599,69 @@ class FaultyComponent {
   final String? note;
 }
 
+/// Where the mechanic is now, while on the way to the customer (the latest point only).
+class LiveLocation {
+  const LiveLocation({required this.lat, required this.lng, this.accuracyM, this.at});
+  final double lat;
+  final double lng;
+  final double? accuracyM;
+  final DateTime? at;
+
+  static LiveLocation? maybe(Object? v) {
+    if (v is! Map) return null;
+    final j = _m(v);
+    final lat = (j['lat'] as num?)?.toDouble();
+    final lng = (j['lng'] as num?)?.toDouble();
+    if (lat == null || lng == null) return null;
+    return LiveLocation(lat: lat, lng: lng, accuracyM: (j['accuracyM'] as num?)?.toDouble(), at: _d(j['at']));
+  }
+}
+
+/// One item of the mechanic's inspection checklist. [result] is OK, FIX (repair or adjust) or REPLACE (fit a new one).
+class ChecklistEntry {
+  const ChecklistEntry({required this.item, required this.result, this.note});
+  final String item;
+  final String result;
+  final String? note;
+
+  bool get needsWork => result == 'FIX' || result == 'REPLACE';
+
+  Map<String, dynamic> toJson() => {'item': item, 'result': result, if (note != null && note!.isNotEmpty) 'note': note};
+
+  factory ChecklistEntry.fromJson(Map<String, dynamic> j) => ChecklistEntry(item: _s(j['item']) ?? '', result: _s(j['result']) ?? 'OK', note: _s(j['note']));
+}
+
+/// The owner's rating of a completed job. [tags] are codes (ON_TIME, EXPLAINED_WORK, FAIR_PRICE, CLEAN_WORK, POLITE).
+class BookingReview {
+  const BookingReview({required this.rating, this.tags = const [], this.comment, this.status = 'VISIBLE', this.at});
+  final int rating;
+  final List<String> tags;
+  final String? comment;
+  final String status;
+  final DateTime? at;
+
+  static BookingReview? maybe(Object? v) {
+    if (v is! Map) return null;
+    final j = _m(v);
+    return BookingReview(
+      rating: j['rating'] is int ? j['rating'] as int : 0,
+      tags: [for (final t in (j['tags'] is List ? j['tags'] as List : const [])) '$t'],
+      comment: _s(j['comment']),
+      status: _s(j['status']) ?? 'VISIBLE',
+      at: _d(j['at']),
+    );
+  }
+}
+
+/// The quick tags an owner can tap when rating a job, in the order the app shows them, with their English labels.
+const reviewTagLabels = <String, String>{
+  'ON_TIME': 'On time',
+  'EXPLAINED_WORK': 'Explained the work',
+  'FAIR_PRICE': 'Fair price',
+  'CLEAN_WORK': 'Clean work',
+  'POLITE': 'Polite',
+};
+
 class ProgressNote {
   const ProgressNote({required this.note, this.at});
   final String note;
@@ -608,7 +726,23 @@ class BookingDetail {
     this.photos = const [],
     this.photoPurposes = const [],
     this.canAddPhotos = false,
+    this.inspectionChecklist = const [],
+    this.review,
+    this.canReview = false,
+    this.liveLocation,
   });
+
+  /// Where the mechanic is, while on the way (null otherwise or when the phone has not reported for a while).
+  final LiveLocation? liveLocation;
+
+  /// The mechanic's inspection checklist (empty when they did not use it).
+  final List<ChecklistEntry> inspectionChecklist;
+
+  /// The owner's rating of the job, once given.
+  final BookingReview? review;
+
+  /// For the customer: the job is completed and not rated yet.
+  final bool canReview;
 
   final String id;
   final String bookingNo;
@@ -677,7 +811,7 @@ class BookingDetail {
   }
 
   /// True once the mechanic has written down anything they found.
-  bool get hasFindings => (inspectionSummary?.isNotEmpty ?? false) || faultyComponents.isNotEmpty;
+  bool get hasFindings => (inspectionSummary?.isNotEmpty ?? false) || faultyComponents.isNotEmpty || inspectionChecklist.isNotEmpty;
 
   bool get hasInspection => inspectionStartedAt != null || hasFindings;
 
@@ -731,6 +865,10 @@ class BookingDetail {
       photos: [for (final p in _l(j['photos'])) BookingPhoto.fromJson(p)],
       photoPurposes: [for (final p in (j['photoPurposes'] is List ? j['photoPurposes'] as List : const [])) '$p'],
       canAddPhotos: j['canAddPhotos'] == true,
+      inspectionChecklist: [for (final c in _l(_m(j['job'])['inspectionChecklist'])) ChecklistEntry.fromJson(c)],
+      review: BookingReview.maybe(j['review']),
+      canReview: j['canReview'] == true,
+      liveLocation: LiveLocation.maybe(_m(j['job'])['liveLocation']),
     );
   }
 }

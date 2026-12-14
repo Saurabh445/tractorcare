@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -50,16 +51,16 @@ class PluginSocialTokenSource implements SocialTokenSource {
       _googleReady = true;
     }
     if (!google.supportsAuthenticate()) {
-      throw ApiException(message: 'Sign in with Google works in the Android and iPhone apps. Here, please use your mobile number.');
+      throw ApiException(message: tr('Sign in with Google works in the Android and iPhone apps. Here, please use your mobile number.'));
     }
     try {
       final account = await google.authenticate();
       final token = account.authentication.idToken;
-      if (token == null) throw ApiException(message: 'Google did not return a sign-in. Try again, or use your mobile number.');
+      if (token == null) throw ApiException(message: tr('Google did not return a sign-in. Try again, or use your mobile number.'));
       return SocialCredential(idToken: token, name: account.displayName);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted) return null;
-      throw ApiException(message: 'Google sign-in did not work (${e.code.name}). Try again, or use your mobile number.');
+      throw ApiException(message: tr('Google sign-in did not work ({name}). Try again, or use your mobile number.', {'name': e.code.name}));
     }
   }
 
@@ -77,14 +78,14 @@ class PluginSocialTokenSource implements SocialTokenSource {
             : null,
       );
       final token = credential.identityToken;
-      if (token == null) throw ApiException(message: 'Apple did not return a sign-in. Try again, or use your mobile number.');
+      if (token == null) throw ApiException(message: tr('Apple did not return a sign-in. Try again, or use your mobile number.'));
       final name = [credential.givenName, credential.familyName].whereType<String>().join(' ').trim();
       return SocialCredential(idToken: token, name: name.isEmpty ? null : name);
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return null;
-      throw ApiException(message: 'Apple sign-in did not work. Try again, or use your mobile number.');
+      throw ApiException(message: tr('Apple sign-in did not work. Try again, or use your mobile number.'));
     } on SignInWithAppleException {
-      throw ApiException(message: 'Apple sign-in is not available on this device. Please use your mobile number.');
+      throw ApiException(message: tr('Apple sign-in is not available on this device. Please use your mobile number.'));
     }
   }
 }

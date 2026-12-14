@@ -81,7 +81,7 @@ function PictureButton({ m }: { m: ModelRow }) {
   return (
     <>
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={`Picture for ${m.name}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ''; }} />
-      <Button small variant="ghost" disabled={up.isPending} onClick={() => file.current?.click()}>{up.isPending ? 'Uploading…' : m.imageUrl ? 'Change picture' : 'Add picture'}</Button>
+      <Button small variant="ghost" loading={up.isPending} onClick={() => file.current?.click()}>{up.isPending ? 'Uploading…' : m.imageUrl ? 'Change picture' : 'Add picture'}</Button>
       {up.isError && <p className="text-xs text-danger">{up.error.message}</p>}
     </>
   );
@@ -118,7 +118,7 @@ function ModelsInner() {
             columns={[
               { header: 'Model', cell: (m) => <div className="flex items-center gap-3">{m.imageUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/bff${m.imageUrl}`} alt="" className="h-10 w-14 rounded border border-border object-cover" /> : <div className="h-10 w-14 rounded border border-dashed border-border" />}<div><p className="font-semibold">{m.name} {!m.isActive && <Badge tone="danger">Hidden</Badge>}</p><p className="text-xs text-text-muted">{m.brand.name}{m.series ? ` · ${m.series.name}` : ''}</p>{m.nameNote && <p className="max-w-72 text-xs text-text-muted">{m.nameNote}</p>}</div></div> },
               { header: 'Power', cell: (m) => (m.horsepower ? `${m.horsepower} hp` : <span className="text-text-muted">not listed</span>) },
-              { header: 'Variants', cell: (m) => <div className="flex flex-wrap gap-1">{m.variants.map((v) => <Link key={v.id} href={`/tractors/variant/${v.id}`} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary">{v.name}<Badge tone={!v.hasSpec ? 'neutral' : v.specVerified ? 'success' : 'warning'}>{!v.hasSpec ? 'no spec' : v.specVerified ? 'verified' : 'unverified'}</Badge></Link>)}</div> },
+              { header: 'Variants', cell: (m) => <div className="flex flex-wrap gap-1">{m.variants.map((v) => <Link key={v.id} href={`/tractors/variant/${v.id}`} className="inline-flex items-center gap-1 rounded-[6px] border border-border px-2 py-0.5 text-xs hover:border-primary">{v.name}<Badge tone={!v.hasSpec ? 'neutral' : v.specVerified ? 'success' : 'warning'}>{!v.hasSpec ? 'no spec' : v.specVerified ? 'verified' : 'unverified'}</Badge></Link>)}</div> },
               { header: 'Verification', cell: (m) => <div className="space-y-1"><VerificationBadge status={m.verificationStatus} /><div><SourceNote source={m.source} /></div></div> },
               { header: '', cell: (m) => <div className="flex flex-col items-start gap-1"><Button small variant="ghost" onClick={() => setPreview(m)}>Preview profile</Button>{canWrite && <><PictureButton m={m} /><VerifyControls kind="model" id={m.id} status={m.verificationStatus} title={m.name} invalidate={['intel-models', 'intel-summary']} canWrite={canWrite} /></>}</div> },
             ]}

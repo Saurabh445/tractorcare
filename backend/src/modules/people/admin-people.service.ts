@@ -112,6 +112,7 @@ export class AdminPeopleService {
       userStatus: m.user.status,
       approvalStatus: m.approvalStatus,
       isAvailable: m.isAvailable,
+      availabilityUpdatedAt: iso(m.availabilityUpdatedAt),
       district: m.district,
       state: m.state,
       experienceYears: m.experienceYears,
@@ -128,6 +129,7 @@ export class AdminPeopleService {
       where: {
         deletedAt: null,
         ...(query.status ? { approvalStatus: query.status } : {}),
+        ...(query.onDuty === undefined ? {} : { isAvailable: query.onDuty }),
         ...(search ? { OR: [{ fullName: { contains: search, mode: 'insensitive' } }, { user: { phone: { contains: search } } }] } : {}),
         ...(query.cursor ? olderThan(decodeCursor(query.cursor)) : {}),
       },

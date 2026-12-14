@@ -105,7 +105,7 @@ function Fitments({ v }: { v: VariantDetail }) {
       <DataTable rows={v.fitments} rowKey={(f) => f.id} empty="No parts are linked to this tractor yet." columns={[
         { header: 'Part', cell: (f) => <>{f.name}<span className="block text-xs text-text-muted">{[f.partNumber, f.position, f.notes].filter(Boolean).join(' · ')}</span></> },
         { header: 'Applies to', cell: (f) => <Badge tone={f.scope === 'model' ? 'info' : 'neutral'}>{f.scope === 'model' ? `Every ${v.model.name}` : `${v.name} only`}</Badge> },
-        ...(canWrite ? [{ header: '', align: 'right' as const, cell: (f: Fitment) => <Button small variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate(f.id)}>Remove</Button> }] : []),
+        ...(canWrite ? [{ header: '', align: 'right' as const, cell: (f: Fitment) => <Button small variant="secondary" loading={remove.isPending} onClick={() => remove.mutate(f.id)}>Remove</Button> }] : []),
       ]} />
       {remove.isError && <p className="mt-2 text-sm text-danger">{remove.error.message}</p>}
       {canWrite && (

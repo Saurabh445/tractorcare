@@ -8,6 +8,7 @@ class Tractor {
     this.horsepower,
     this.manufacturingYear,
     this.engineHours,
+    this.engineHoursUpdatedAt,
     this.locationLabel,
     this.lat,
     this.lng,
@@ -28,6 +29,15 @@ class Tractor {
   final int? horsepower;
   final int? manufacturingYear;
   final String? engineHours;
+
+  /// When the hours were last given (null: never, or before dates were kept).
+  final DateTime? engineHoursUpdatedAt;
+
+  /// The hours on the meter as a number, or null when none were ever given.
+  double? get hours {
+    final h = double.tryParse(engineHours ?? '');
+    return h == null || (h == 0 && engineHoursUpdatedAt == null) ? null : h;
+  }
   final String? locationLabel;
   final double? lat;
   final double? lng;
@@ -61,11 +71,12 @@ class Tractor {
 
   factory Tractor.fromJson(Map<String, dynamic> j) => Tractor(
     id: j['id'] as String,
-    displayName: j['displayName']?.toString() ?? 'Tractor',
+    displayName: j['displayName']?.toString() ?? tr('Tractor'),
     registrationNumber: j['registrationNumber']?.toString(),
     horsepower: (j['horsepower'] as num?)?.toInt(),
     manufacturingYear: (j['manufacturingYear'] as num?)?.toInt(),
     engineHours: j['engineHours']?.toString(),
+    engineHoursUpdatedAt: DateTime.tryParse(j['engineHoursUpdatedAt']?.toString() ?? ''),
     locationLabel: j['locationLabel']?.toString(),
     lat: (j['lat'] as num?)?.toDouble(),
     lng: (j['lng'] as num?)?.toDouble(),
@@ -252,7 +263,7 @@ class TractorVariantOption {
     final years = yearFrom == null
         ? null
         : (yearTo == null || yearTo == yearFrom
-              ? 'sold from $yearFrom'
+              ? tr('sold from {yearFrom}', {'yearFrom': yearFrom})
               : 'sold $yearFrom-$yearTo');
     return [driveType, years].whereType<String>().join(' · ');
   }

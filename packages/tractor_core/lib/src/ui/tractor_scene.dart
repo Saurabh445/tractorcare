@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -5,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/tractorcare_tokens.dart';
 import 'brand.dart';
 
-/// A small looping farm scene for the sign-in screens: a TractorCare-red tractor drives across a field, wheels
+/// A small looping farm scene for the sign-in screens: a TractorMitra-red tractor drives across a field, wheels
 /// turning, dust behind it and smoke from the exhaust, under slowly drifting clouds.
 ///
 /// Drawn in code (no image or video files) on two layers: the landscape is painted once per size, and only the moving
@@ -57,7 +58,7 @@ class _TractorFieldSceneState extends State<TractorFieldScene> with SingleTicker
     );
     return Semantics(
       image: true,
-      label: 'A red TractorCare tractor driving across a field',
+      label: tr('A red TractorMitra tractor driving across a field'),
       excludeSemantics: true,
       child: widget.height == null ? scene : SizedBox(height: widget.height, width: double.infinity, child: scene),
     );
@@ -272,7 +273,7 @@ class _MovingPainter extends CustomPainter {
     canvas.drawRect(r(58, 46, 138, 42), p..color = Colors.white);
     canvas.drawRRect(rr(138, 56, 146, 30, 2), p..color = const Color(0xFF8E1520));
     canvas.drawCircle(Offset(141 * u, -50 * u + bob), 3.2 * u, p..color = const Color(0xFFFFF4D2));
-    // Green TractorCare badge on the hood.
+    // Green TractorMitra badge on the hood.
     canvas.drawCircle(Offset(96 * u, -50 * u + bob), 4 * u, p..color = TcColors.primary);
 
     // Wheels turn by the distance driven.

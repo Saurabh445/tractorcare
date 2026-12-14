@@ -10,7 +10,7 @@ Updated: 2026-12-09 (manual assignment and tractor catalogue).
 
 | Item | Where | Current value | Question to settle it |
 |---|---|---|---|
-| Product name | setting `brand.name` + the two SVGs in `packages/design_system/brand/` | `TractorCare` | final name and logo |
+| Product name | setting `brand.name` + the two SVGs in `packages/design_system/brand/` | `TractorMitra` | final name and logo |
 | Platform commission | `commission_rules` (one `GLOBAL` rule, `is_provisional`) | 15%, applies to labour and service charges only | commission model: rate, what it applies to (parts?), per-category or per-mechanic rates |
 | Assignment mode | setting `dispatch.mode` | `manual` (an admin picks the mechanic). Unset or unknown also means manual | owner decision, 2026-12-08: manual for now. Switch to `automatic` only when the owner decides; the offer timings below then apply |
 | Job-offer expiry | setting `dispatch.offer_ttl_seconds` | 120 s (used only in automatic mode) | how long a mechanic should have to accept |
@@ -100,3 +100,28 @@ policies) and **Q9** (pilot geography, which drives tax setup and languages). **
 |---|---|
 | Databases `tractor_dev` and `tractor_test` | created before the names were settled; unused; kept untouched; backup in `storage/backups/`. Dropped only if you say so |
 | Super Admin account | created at first start from `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` in `.env`. **The local dev database already has one (`admin@tractorcare.local`, password in your `.env`).** Choose real credentials before sharing this environment with anyone |
+
+## Profile, help and location (added 2026-12-11)
+
+| Item | State |
+|---|---|
+| Support phone / WhatsApp / email / hours | **unset**. Apps show "Not set up yet" and point people to Raise a complaint. Set them in Dashboard → Settings → Support (`support.phone`, `support.whatsapp`, `support.email`, `support.hours`) |
+| Terms & Conditions / Privacy Policy URLs | **unset** (`legal.terms_url`, `legal.privacy_url`). Until set, the apps show a "being prepared" notice with factual points about how the app works. Real legal text must be written by the owner/lawyer |
+| Geocoder | `GEOCODER_URL` empty = public OpenStreetMap Nominatim (usage policy: light use only). For production, use a paid provider or self-hosted Nominatim |
+| Hindi translations | written by Claude in `packages/tractor_core/lib/src/i18n/hi.dart`; should be reviewed by a native speaker. Server-written texts (notifications, admin messages, dev banner) stay in the language they were written in |
+
+## Engine-hour readings and usage analytics (added 2026-12-13)
+
+These four settings are in *Settings → Usage analytics*. When a setting is unset, the stand-in below is used, and the
+analytics page says so in a notice above the figures. See `docs/USAGE_ANALYTICS.md`.
+
+| Setting | Stand-in used while unset | Source | Question to settle it |
+|---|---|---|---|
+| `usage.hour_ranges` | 500, 1000, 2000, 3000, 5000 (ranges 0–500 … 5,000+) | the owner's brief (2026-12-13) | keep, or change the range boundaries |
+| `usage.hp_ranges` | 30, 40, 50 (under 30, 30–40, 40–50, 50+ HP) | **my stand-in** | which horsepower groups the business thinks in |
+| `usage.stale_after_days` | 90 days (a latest reading older than this is "out of date") | **my stand-in** | how often customers should update hours |
+| `usage.warn_hours_per_day` | 16 h a day (a bigger average rise is saved but flagged for review; the customer is asked to confirm first) | **my stand-in** | what daily use is plausible for this customer base |
+
+Any rise larger than the clock time since the previous reading is always flagged, because an engine cannot run more hours
+than have passed. That is physics, not a setting. Three demo tractors carry 1,200 h figures saved before reading dates
+were kept. Their date is unknown, they have no history entry, and they are shown as "date not known".

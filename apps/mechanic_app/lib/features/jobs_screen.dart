@@ -80,8 +80,8 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
           .read(apiClientProvider)
           .put('mechanic/availability', body: {'isAvailable': on}),
       success: on
-          ? 'You are on duty. Our team can now assign jobs to you.'
-          : 'You are off duty.',
+          ? tr('You are on duty. Our team can now assign jobs to you.')
+          : tr('You are off duty.'),
     );
     if (ok) ref.invalidate(profileProvider);
   }
@@ -90,7 +90,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     final ok = await runAction(
       context,
       () => ref.read(apiClientProvider).post('mechanic/offers/${o.id}/accept'),
-      success: 'Job accepted.',
+      success: tr('Job accepted.'),
     );
     if (ok) {
       _reload();
@@ -105,19 +105,19 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Pass on this job?'),
+        title: Text(tr('Pass on this job?')),
         content: TextField(
           controller: c,
-          decoration: const InputDecoration(labelText: 'Reason (optional)'),
+          decoration: InputDecoration(labelText: tr('Reason (optional)')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Go back'),
+            child: Text(tr('Go back')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('Pass'),
+            child: Text(tr('Pass')),
           ),
         ],
       ),
@@ -131,7 +131,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
             'mechanic/offers/${o.id}/reject',
             body: {if (reason.isNotEmpty) 'reason': reason},
           ),
-      success: 'Passed. The job goes to another mechanic.',
+      success: tr('Passed. The job goes to another mechanic.'),
     );
     _reload();
   }
@@ -161,16 +161,22 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(TcSpace.lg, TcSpace.md, TcSpace.lg, TcSpace.xl),
           children: [
-            // Who is signed in and whether they are on duty, as in the design reference.
+            // Where job offers come from (tap to change) and the bell, then who is signed in and whether they are on duty.
             Row(
               children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: TcColors.primarySubtle,
-                  child: Text(
-                    _initials(p?.fullName ?? ''),
-                    style: const TextStyle(color: TcColors.primary, fontWeight: FontWeight.w700, fontSize: 15),
-                  ),
+                const Expanded(child: LocationBar()),
+                const SizedBox(width: TcSpace.sm),
+                NotificationBell(onPressed: () => context.push('/notifications')),
+              ],
+            ),
+            const LocationSuggestion(),
+            const SizedBox(height: TcSpace.lg),
+            Row(
+              children: [
+                GestureDetector(
+                  key: const Key('home-avatar'),
+                  onTap: () => context.go('/profile'),
+                  child: ProfilePhoto(name: p?.fullName ?? '', photoUrl: p?.photoUrl, radius: 22),
                 ),
                 const SizedBox(width: TcSpace.md),
                 Expanded(
@@ -178,12 +184,12 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        p == null || p.fullName.isEmpty ? 'Welcome' : 'Welcome, ${p.fullName.split(' ').first}',
+                        p == null || p.fullName.isEmpty ? tr('Welcome') : tr('Welcome, {1}', {'1': p.fullName.split(' ').first}),
                         style: t.titleLarge?.copyWith(fontSize: 19),
                       ),
                       Row(
                         children: [
-                          Text('${config?.brandName ?? 'TractorCare'} mechanic', style: t.bodySmall),
+                          Text(tr('{1} mechanic', {'1': config?.brandName ?? tr('TractorMitra')}), style: t.bodySmall),
                           if (p != null && p.approved) ...[
                             const SizedBox(width: 8),
                             Container(
@@ -196,7 +202,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              p.isAvailable ? 'On duty' : 'Off duty',
+                              p.isAvailable ? tr('On duty') : tr('Off duty'),
                               style: t.bodySmall?.copyWith(
                                 color: p.isAvailable ? TcColors.success : TcColors.textMuted,
                                 fontWeight: FontWeight.w600,
@@ -208,8 +214,17 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                     ],
                   ),
                 ),
-                NotificationBell(onPressed: () => context.push('/notifications')),
               ],
+            ),
+            const SizedBox(height: TcSpace.lg),
+            // The on/off duty switch comes first on the landing screen: it decides whether the team can assign jobs.
+            profile.when(
+              loading: () => const SizedBox(height: 90, child: LoadingView()),
+              error: (e, _) => ErrorView(
+                error: e,
+                onRetry: () => ref.invalidate(profileProvider),
+              ),
+              data: (p) => _DutyCard(profile: p, onToggle: _setDuty),
             ),
             const SizedBox(height: TcSpace.lg),
             // One work summary, as field-service tools show it: real counts (open jobs from the server, completed jobs
@@ -221,11 +236,11 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                   IntrinsicHeight(
                     child: Row(
                       children: [
-                        Expanded(child: _Count(value: active.hasValue ? '$assigned' : '–', label: 'Assigned')),
+                        Expanded(child: _Count(value: active.hasValue ? '$assigned' : '–', label: tr('Assigned'))),
                         const VerticalDivider(width: 1),
-                        Expanded(child: _Count(value: active.hasValue ? '${jobs.length - assigned}' : '–', label: 'In progress')),
+                        Expanded(child: _Count(value: active.hasValue ? '${jobs.length - assigned}' : '–', label: tr('In progress'))),
                         const VerticalDivider(width: 1),
-                        Expanded(child: _Count(value: p == null ? '–' : '${p.jobsCompleted}', label: 'Completed')),
+                        Expanded(child: _Count(value: p == null ? '–' : '${p.jobsCompleted}', label: tr('Completed'))),
                       ],
                     ),
                   ),
@@ -245,12 +260,12 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Your balance', style: t.bodySmall?.copyWith(fontSize: 13)),
+                                    Text(tr('Your balance'), style: t.bodySmall?.copyWith(fontSize: 13)),
                                     Text(rupees(e.balance), style: t.titleLarge?.copyWith(fontSize: 19)),
                                   ],
                                 ),
                               ),
-                              Text('${rupees(e.totalEarned)} earned', style: t.bodySmall?.copyWith(fontSize: 13)),
+                              Text(tr('{1} earned', {'1': rupees(e.totalEarned)}), style: t.bodySmall?.copyWith(fontSize: 13)),
                               const SizedBox(width: 4),
                               const Icon(Icons.chevron_right, color: TcColors.textMuted),
                             ],
@@ -263,23 +278,14 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: TcSpace.lg),
             if (config?.devMode == true && config?.devNotice != null) ...[
+              const SizedBox(height: TcSpace.lg),
               Banner2(
                 config!.devNotice!,
                 tone: Tone.warning,
                 icon: Icons.science_outlined,
               ),
-              const SizedBox(height: TcSpace.lg),
             ],
-            profile.when(
-              loading: () => const SizedBox(height: 90, child: LoadingView()),
-              error: (e, _) => ErrorView(
-                error: e,
-                onRetry: () => ref.invalidate(profileProvider),
-              ),
-              data: (p) => _DutyCard(profile: p, onToggle: _setDuty),
-            ),
             ...notifications.maybeWhen(
               data: (feed) => feed.unread.isEmpty
                   ? const <Widget>[]
@@ -288,20 +294,20 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('New for you', style: t.titleMedium),
+                            child: Text(tr('New for you'), style: t.titleMedium),
                           ),
                           if (feed.unread.length > 1)
                             TextButton(
                               onPressed: _dismissAll,
-                              child: const Text('Clear all'),
+                              child: Text(tr('Clear all')),
                             ),
                           TextButton(
                             key: const Key('see-all-notifications'),
                             onPressed: () => context.push('/notifications'),
                             child: Text(
                               feed.unread.length > _newCards
-                                  ? 'See all ${feed.unread.length}'
-                                  : 'See all',
+                                  ? tr('See all {length}', {'length': feed.unread.length})
+                                  : tr('See all'),
                             ),
                           ),
                         ],
@@ -320,7 +326,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
               orElse: () => const <Widget>[],
             ),
             const SizedBox(height: TcSpace.xl),
-            Text('Jobs assigned to you', style: t.titleMedium),
+            Text(tr('Jobs assigned to you'), style: t.titleMedium),
             const SizedBox(height: TcSpace.md),
             active.when(
               loading: () => const SizedBox(height: 100, child: LoadingView()),
@@ -332,8 +338,8 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                   ? SectionCard(
                       child: Text(
                         profile.value?.isAvailable == true
-                            ? 'Nothing yet. When our team assigns you a job you will see it here within seconds, and the customer\'s details will be on it.'
-                            : 'Nothing yet. Go on duty so our team can assign jobs to you.',
+                            ? tr("Nothing yet. When our team assigns you a job you will see it here within seconds, and the customer's details will be on it.")
+                            : tr('Nothing yet. Go on duty so our team can assign jobs to you.'),
                         style: t.bodyMedium,
                       ),
                     )
@@ -353,7 +359,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                   ? const <Widget>[]
                   : [
                       const SizedBox(height: TcSpace.xl),
-                      Text('New job offers', style: t.titleMedium),
+                      Text(tr('New job offers'), style: t.titleMedium),
                       const SizedBox(height: TcSpace.md),
                       for (final o in list)
                         Padding(
@@ -469,7 +475,7 @@ class _NotificationCard extends StatelessWidget {
                       style: brandButtonStyle,
                       onPressed: onOpen,
                       icon: const Icon(Icons.open_in_new),
-                      label: const Text('Open job'),
+                      label: Text(tr('Open job')),
                     ),
                   )
                 else
@@ -479,7 +485,7 @@ class _NotificationCard extends StatelessWidget {
                   child: OutlinedButton(
                     key: Key('dismiss-${note.id}'),
                     onPressed: onDismiss,
-                    child: const Text('Got it'),
+                    child: Text(tr('Got it')),
                   ),
                 ),
               ],
@@ -504,19 +510,19 @@ class _DutyCard extends StatelessWidget {
         'REJECTED' => (
           Tone.danger,
           'Application not approved',
-          profile.rejectionReason ?? 'Please contact our team.',
+          profile.rejectionReason ?? tr('Please contact our team.'),
         ),
         'SUSPENDED' => (
           Tone.danger,
           'Your account is suspended',
-          profile.suspensionReason ?? 'Please contact our team.',
+          profile.suspensionReason ?? tr('Please contact our team.'),
         ),
         _ => (
           Tone.warning,
           'Waiting for approval',
           profile.profileComplete
-              ? 'Our team is checking your details. You will be able to go on duty once you are approved.'
-              : 'Finish your profile (skills and service area) in the Profile tab so our team can approve you.',
+              ? tr('Our team is checking your details. You will be able to go on duty once you are approved.')
+              : tr('Finish your profile (skills and service area) in the Profile tab so our team can approve you.'),
         ),
       };
       return Banner2(
@@ -533,15 +539,15 @@ class _DutyCard extends StatelessWidget {
         value: profile.isAvailable,
         onChanged: (v) => onToggle(v),
         title: Text(
-          profile.isAvailable ? 'You are on duty' : 'You are off duty',
+          profile.isAvailable ? tr('You are on duty') : tr('You are off duty'),
           style: t.titleMedium,
         ),
         subtitle: Text(
           profile.isAvailable
-              ? 'Our team can assign jobs to you'
+              ? tr('Our team can assign jobs to you')
               : profile.profileComplete
-              ? 'Switch on so our team can assign jobs to you'
-              : 'Add your skills and service area first',
+              ? tr('Switch on so our team can assign jobs to you')
+              : tr('Add your skills and service area first'),
           style: t.bodySmall,
         ),
       ),
@@ -582,15 +588,15 @@ class _OfferCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     offer.services.isEmpty
-                        ? 'Job offer'
+                        ? tr('Job offer')
                         : offer.services.join(', '),
                     style: t.titleMedium,
                   ),
                 ),
                 StatusChip(
                   expired
-                      ? 'Expired'
-                      : 'Answer in ${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}',
+                      ? tr('Expired')
+                      : tr('Answer in {1}:{2}', {'1': secs ~/ 60, '2': (secs % 60).toString().padLeft(2, '0')}),
                   tone: expired
                       ? Tone.danger
                       : secs < 30
@@ -602,7 +608,7 @@ class _OfferCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(offer.tractorName, style: t.bodyMedium),
             Text(
-              '${dayText(offer.scheduledStart)} · ${offer.slotLabel}',
+              '${dayText(offer.scheduledStart)} · ${tr(offer.slotLabel)}',
               style: t.bodySmall,
             ),
             const SizedBox(height: 6),
@@ -624,7 +630,7 @@ class _OfferCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Job value ${rupees(offer.jobValue)}',
+              tr('Job value {1}', {'1': rupees(offer.jobValue)}),
               style: t.titleMedium?.copyWith(color: TcColors.primary),
             ),
             const SizedBox(height: TcSpace.md),
@@ -632,7 +638,7 @@ class _OfferCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: BusyButton(
-                    label: 'Pass',
+                    label: tr('Pass'),
                     outlined: true,
                     onPressed: expired ? null : onReject,
                   ),
@@ -641,7 +647,7 @@ class _OfferCard extends StatelessWidget {
                 Expanded(
                   flex: 2,
                   child: BusyButton(
-                    label: 'Accept job',
+                    label: tr('Accept job'),
                     icon: Icons.check,
                     onPressed: expired ? null : onAccept,
                   ),
@@ -703,7 +709,7 @@ class JobCard extends StatelessWidget {
                 style: t.bodySmall,
               ),
               Text(
-                '${dayText(job.scheduledStart)} · ${job.slotLabel}',
+                '${dayText(job.scheduledStart)} · ${tr(job.slotLabel)}',
                 style: t.bodySmall,
               ),
               if (job.serviceAddress.isNotEmpty)

@@ -12,7 +12,7 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final jobs = ref.watch(jobsProvider('history'));
     return Scaffold(
-      appBar: AppBar(title: const Text('Past jobs')),
+      appBar: AppBar(title: Text(tr('Past jobs'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(jobsProvider('history'));
@@ -23,13 +23,13 @@ class HistoryScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(jobsProvider('history')),
           builder: (list) => list.isEmpty
               ? ListView(
-                  children: const [
+                  children: [
                     SizedBox(
                       height: 320,
                       child: EmptyView(
                         icon: Icons.history,
-                        title: 'No past jobs yet',
-                        message: 'Completed and cancelled jobs appear here.',
+                        title: tr('No past jobs yet'),
+                        message: tr('Completed and cancelled jobs appear here.'),
                       ),
                     ),
                   ],

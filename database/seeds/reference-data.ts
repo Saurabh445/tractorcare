@@ -74,7 +74,7 @@ export interface SettingSeed {
 export const PLATFORM_SETTINGS: readonly SettingSeed[] = [
   {
     key: 'brand.name',
-    value: 'TractorCare',
+    value: 'TractorMitra',
     description: 'Product name shown in all three apps and on documents. Temporary working name.',
     provisional: true,
   },

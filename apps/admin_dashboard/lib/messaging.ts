@@ -20,7 +20,8 @@ export interface Audience {
   yearTo?: number;
 }
 
-export interface Stats { sent: number; delivered: number; read: number; clicked: number; archived: number; booked: number }
+/** `failed`: the push was refused and the app has not fetched the message since (optional: older API builds). */
+export interface Stats { sent: number; delivered: number; read: number; clicked: number; archived: number; booked: number; failed?: number }
 
 export interface CampaignRow {
   id: string;
@@ -104,7 +105,8 @@ export interface PreviewRecipient {
   basis: Basis;
   due: { status: string; text: string | null } | null;
 }
-export interface AudiencePreview { tooMany: boolean; max: number; total: number; send: number; optedOut: number; incompatible: number; notDue: number; verified: number; sample: PreviewRecipient[] }
+/** `tractors`: live tractors the audience covers; `customers`: distinct people who will receive it. */
+export interface AudiencePreview { tooMany: boolean; max: number; total: number; send: number; optedOut: number; incompatible: number; notDue: number; verified: number; tractors?: number; customers?: number; sample: PreviewRecipient[] }
 
 export interface TractorRow {
   id: string;
@@ -199,3 +201,77 @@ export function audienceText(a: Audience, names: { brands?: Map<string, string>;
   else if (a.allCustomers) parts.push('all customers');
   return parts.join(' + ') || 'nobody yet';
 }
+
+// ------------------------------------------------------------------------------------------------- standard templates
+
+/**
+ * Standard starting points for a message: they fill the existing editor (nothing is sent until the admin reviews and
+ * confirms). {customer} {tractor} {hours} {due} are filled in for each person from their own tractor's records. Wording
+ * only: no dates, prices or intervals are written in, so nothing here can state a figure that is not in the data.
+ * A recommendation needs approval before it is sent; a maintenance job limits it to tractors whose model has an interval.
+ */
+export interface MessageTemplate {
+  key: string;
+  name: string;
+  description: string;
+  kind: CampaignKind;
+  category: string;
+  priority: Priority;
+  title: string;
+  body: string;
+  action: Action;
+  requestKind?: string;
+  maintenanceTask?: string;
+  onlyWhenDue?: boolean;
+  basis?: Basis;
+  /** What the admin still has to choose in the editor. */
+  todo?: string;
+}
+
+export const MESSAGE_TEMPLATES: MessageTemplate[] = [
+  {
+    key: 'service-reminder', name: 'Service reminder', kind: 'RECOMMENDATION', category: 'SERVICE', priority: 'NORMAL', action: 'BOOK_SERVICE', requestKind: 'SERVICING', basis: 'MANUAL',
+    description: 'A general reminder to book a routine service, with the tractor\'s current hours.',
+    title: 'Time to service your {tractor}',
+    body: 'Namaste {customer}, your {tractor} has run {hours}. A regular service keeps it reliable in the field. Book a TractorMitra mechanic in a few taps.',
+  },
+  {
+    key: 'engine-oil', name: 'Engine oil change reminder', kind: 'RECOMMENDATION', category: 'ENGINE_OIL', priority: 'NORMAL', action: 'BOOK_SERVICE', requestKind: 'SERVICING', maintenanceTask: 'ENGINE_OIL_CHANGE', onlyWhenDue: false, basis: 'SUPPLIED_DATA',
+    description: 'Tied to the engine-oil interval of each tractor\'s model; {due} is worked out per tractor from its hours and last oil change.',
+    title: 'Engine oil change for your {tractor}',
+    body: 'Namaste {customer}, your {tractor} has run {hours}. Next engine oil change: {due}. Fresh oil protects the engine. Book the oil change with TractorMitra.',
+    todo: 'Tick "only when due" in step 2 to send it only to tractors where the oil change is due now.',
+  },
+  {
+    key: 'maintenance-due', name: 'Maintenance due', kind: 'RECOMMENDATION', category: 'MAINTENANCE', priority: 'HIGH', action: 'BOOK_SERVICE', requestKind: 'SERVICING', basis: 'SUPPLIED_DATA',
+    description: 'For a maintenance job that has fallen due. Choose the job in step 2.',
+    title: 'Maintenance due on your {tractor}',
+    body: 'Namaste {customer}, maintenance is due on your {tractor} (now at {hours}; due: {due}). Booking it now avoids a breakdown during work.',
+    todo: 'Choose the maintenance job in step 2, and tick "only when due".',
+  },
+  {
+    key: 'spare-parts', name: 'Spare parts recommendation', kind: 'RECOMMENDATION', category: 'SPARE_PARTS', priority: 'NORMAL', action: 'VIEW_PARTS', basis: 'SUPPLIED_DATA',
+    description: 'Recommend a part; only tractors of the models it is listed for receive it. Choose the part in step 2.',
+    title: 'A recommended part for your {tractor}',
+    body: 'Namaste {customer}, at {hours} your {tractor} may need this part replaced. It is listed for your model. Ask us to fit it at your next service.',
+    todo: 'Choose the part in step 2.',
+  },
+  {
+    key: 'seasonal', name: 'Seasonal maintenance', kind: 'RECOMMENDATION', category: 'SEASONAL', priority: 'NORMAL', action: 'BOOK_SERVICE', requestKind: 'SERVICING', basis: 'MANUAL',
+    description: 'Get tractors ready before the busy season.',
+    title: 'Get your {tractor} ready for the season',
+    body: 'Namaste {customer}, the busy season is coming. A check-up now (filters, oil, tyres, brakes) keeps your {tractor} working when you need it most.',
+  },
+  {
+    key: 'booking-reminder', name: 'Booking reminder', kind: 'CUSTOM', category: 'SERVICE', priority: 'NORMAL', action: 'BOOK_SERVICE', requestKind: 'SERVICING',
+    description: 'A friendly nudge to book; one message per customer.',
+    title: 'Book your next service, {customer}',
+    body: 'Your {tractor} is due for attention. Book a TractorMitra mechanic and we will come to your farm.',
+  },
+  {
+    key: 'follow-up', name: 'Service follow-up', kind: 'CUSTOM', category: 'SERVICE', priority: 'LOW', action: 'VIEW_TRACTOR',
+    description: 'Ask how the tractor is running after a service; one message per customer.',
+    title: 'How is your {tractor} running?',
+    body: 'Namaste {customer}, we hope your {tractor} is running well. If anything is not right, open the app and tell us. We are happy to help.',
+  },
+];

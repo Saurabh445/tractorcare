@@ -17,7 +17,7 @@ const inter = localFont({
   ],
 });
 
-export const metadata: Metadata = { title: 'TractorCare admin', description: 'Operations dashboard' };
+export const metadata: Metadata = { title: 'TractorMitra admin', description: 'Operations dashboard' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,7 +150,13 @@ class SessionController extends Notifier<SessionState> {
   /// Updates the name shown in the app after the profile changes.
   void renamed(String fullName) {
     final s = state;
-    if (s is SessionSignedIn) state = SessionSignedIn(AuthUser(id: s.user.id, role: s.user.role, phone: s.user.phone, fullName: fullName, mechanicApprovalStatus: s.user.mechanicApprovalStatus));
+    if (s is SessionSignedIn) state = SessionSignedIn(AuthUser(id: s.user.id, role: s.user.role, phone: s.user.phone, fullName: fullName, mechanicApprovalStatus: s.user.mechanicApprovalStatus, preferredLanguage: s.user.preferredLanguage));
+  }
+
+  /// Updates the phone number shown in the app after it was changed.
+  void phoneChanged(String phone) {
+    final s = state;
+    if (s is SessionSignedIn) state = SessionSignedIn(AuthUser(id: s.user.id, role: s.user.role, phone: phone, fullName: s.user.fullName, mechanicApprovalStatus: s.user.mechanicApprovalStatus, preferredLanguage: s.user.preferredLanguage));
   }
 
   Future<void> signOut() async {
@@ -162,7 +169,13 @@ class SessionController extends Notifier<SessionState> {
     state = const SessionSignedOut();
   }
 
+  /// The account was closed: forget this phone's sign-in without asking the server (it already ended every session).
+  Future<void> accountDeleted() async {
+    await _api.clearTokens();
+    state = SessionSignedOut(notice: tr('Your account was deleted. Thank you for using TractorMitra.'));
+  }
+
   void expired() {
-    state = const SessionSignedOut(notice: 'You were signed out. Please sign in again.');
+    state = SessionSignedOut(notice: tr('You were signed out. Please sign in again.'));
   }
 }

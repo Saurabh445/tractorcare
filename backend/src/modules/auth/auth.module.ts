@@ -36,6 +36,6 @@ import { TokenService } from './token.service.js';
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
-  exports: [PasswordService, PermissionsService, TokenService],
+  exports: [PasswordService, PermissionsService, TokenService, OtpService],
 })
 export class AuthModule {}

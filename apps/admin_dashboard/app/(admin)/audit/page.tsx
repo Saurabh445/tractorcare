@@ -16,8 +16,8 @@ export default function AuditPage() {
     <>
       <PageHeader title="Audit log" subtitle="Who did what, and when. Entries can never be edited or removed." />
       <div className="mb-4 flex flex-wrap gap-3">
-        <div className="w-60"><Input aria-label="Action" placeholder="Action, e.g. booking.cancel" value={action} onChange={(e) => setAction(e.target.value)} /></div>
-        <div className="w-48"><Input aria-label="Kind of record" placeholder="Kind, e.g. booking" value={entityType} onChange={(e) => setEntityType(e.target.value)} /></div>
+        <div className="w-full sm:w-60"><Input aria-label="Action" placeholder="Action, e.g. booking.cancel" value={action} onChange={(e) => setAction(e.target.value)} /></div>
+        <div className="w-full sm:w-48"><Input aria-label="Kind of record" placeholder="Kind, e.g. booking" value={entityType} onChange={(e) => setEntityType(e.target.value)} /></div>
       </div>
       {list.isPending ? <Spinner /> : list.isError ? <ErrorBox error={list.error} retry={() => list.refetch()} /> : (
         <>

@@ -7,6 +7,7 @@ import 'package:tractor_core/tractor_core.dart';
 
 import '../data/providers.dart';
 import 'estimate_builder_screen.dart';
+import 'inspection_checklist_screen.dart';
 import 'spare_parts_finder_screen.dart';
 import 'tractor_intelligence_screen.dart';
 
@@ -21,6 +22,51 @@ class JobDetailScreen extends ConsumerStatefulWidget {
 class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
   Timer? _poll;
 
+  /// Live location while on the way: when a point was last sent, and why the last try failed (shown under the button).
+  DateTime? _lastShared;
+  String? _shareError;
+  bool _sharing = false;
+
+  /// Poll ticks (6 s each) since the last try: a point is sent on the first tick and then every 5th (about 30 s).
+  int? _ticksSinceShare;
+
+  /// Sends where the phone is, so the customer can watch the mechanic come. Only while the job is EN_ROUTE and this
+  /// screen is open; the server keeps the latest point only and forgets it on arrival.
+  Future<void> _shareLocation() async {
+    if (_sharing) return;
+    _sharing = true;
+    try {
+      final p = await ref.read(locationFinderProvider)();
+      await ref.read(apiClientProvider).put('mechanic/jobs/${widget.id}/location', body: {'lat': p.lat, 'lng': p.lng});
+      if (mounted) {
+        setState(() {
+          _lastShared = DateTime.now();
+          _shareError = null;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted && e.code != 'LOCATION_NOT_NEEDED') setState(() => _shareError = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _shareError = errorText(e));
+    } finally {
+      _sharing = false;
+    }
+  }
+
+  void _maybeShare(String? status) {
+    if (status != 'EN_ROUTE') {
+      _ticksSinceShare = null;
+      return;
+    }
+    final ticks = _ticksSinceShare;
+    if (ticks == null || ticks >= 4) {
+      _ticksSinceShare = 0;
+      _shareLocation();
+    } else {
+      _ticksSinceShare = ticks + 1;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +76,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       if (mounted && (s == null || !terminalStatuses.contains(s))) {
         ref.invalidate(jobProvider(widget.id));
       }
+      if (mounted) _maybeShare(s);
     });
   }
 
@@ -70,21 +117,21 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Extra part needed'),
+          title: Text(tr('Extra part needed')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'The customer must approve this before you fit it. Work pauses until they answer.',
+                Text(
+                  tr('The customer must approve this before you fit it. Work pauses until they answer.'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: name,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Part name',
-                    hintText: 'Fuel filter',
+                  decoration: InputDecoration(
+                    labelText: tr('Part name'),
+                    hintText: tr('Fuel filter'),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -97,8 +144,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Quantity',
+                        decoration: InputDecoration(
+                          labelText: tr('Quantity'),
                         ),
                       ),
                     ),
@@ -115,8 +162,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                             RegExp(r'^\d{0,7}(\.\d{0,2})?'),
                           ),
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Price each (₹)',
+                        decoration: InputDecoration(
+                          labelText: tr('Price each (₹)'),
                         ),
                       ),
                     ),
@@ -136,7 +183,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () {
@@ -149,7 +196,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                     p <= 0) {
                   return setLocal(
                     () =>
-                        error = 'Enter the part name, a quantity and a price.',
+                        error = tr('Enter the part name, a quantity and a price.'),
                   );
                 }
                 Navigator.pop(ctx, {
@@ -158,7 +205,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                   'unitPrice': p.toStringAsFixed(2),
                 });
               },
-              child: const Text('Ask customer'),
+              child: Text(tr('Ask customer')),
             ),
           ],
         ),
@@ -168,7 +215,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       await _step(
         'parts',
         body: data,
-        success: 'Sent to the customer for approval.',
+        success: tr('Sent to the customer for approval.'),
       );
     }
   }
@@ -191,7 +238,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('What did you find?'),
+          title: Text(tr('What did you find?')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -199,7 +246,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('The customer and our team can read this.'),
+                  Text(tr('The customer and our team can read this.')),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('findings-summary'),
@@ -207,14 +254,14 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                     maxLines: 3,
                     maxLength: 1000,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'In your own words',
-                      hintText: 'Clutch plate is worn through. Pressure plate is fine.',
+                    decoration: InputDecoration(
+                      labelText: tr('In your own words'),
+                      hintText: tr('Clutch plate is worn through. Pressure plate is fine.'),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Faulty parts',
+                    tr('Faulty parts'),
                     style: Theme.of(ctx).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 6),
@@ -229,9 +276,9 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                               key: Key('fault-$i-name'),
                               controller: components[i].$1,
                               textCapitalization: TextCapitalization.sentences,
-                              decoration: const InputDecoration(
-                                labelText: 'Part',
-                                hintText: 'Clutch plate',
+                              decoration: InputDecoration(
+                                labelText: tr('Part'),
+                                hintText: tr('Clutch plate'),
                               ),
                             ),
                           ),
@@ -241,13 +288,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                               key: Key('fault-$i-note'),
                               controller: components[i].$2,
                               textCapitalization: TextCapitalization.sentences,
-                              decoration: const InputDecoration(
-                                labelText: 'What is wrong',
+                              decoration: InputDecoration(
+                                labelText: tr('What is wrong'),
                               ),
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Remove',
+                            tooltip: tr('Remove'),
                             onPressed: () =>
                                 setLocal(() => components.removeAt(i)),
                             icon: const Icon(Icons.close),
@@ -264,7 +311,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                       )),
                     ),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add a faulty part'),
+                    label: Text(tr('Add a faulty part')),
                   ),
                   if (error != null)
                     Padding(
@@ -281,7 +328,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               key: const Key('findings-save'),
@@ -297,13 +344,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 ];
                 if (faulty.any((c) => (c['component'] as String).length < 2)) {
                   return setLocal(
-                    () => error = 'Each faulty part needs a name.',
+                    () => error = tr('Each faulty part needs a name.'),
                   );
                 }
                 if (summary.text.trim().isEmpty && faulty.isEmpty) {
                   return setLocal(
                     () =>
-                        error = 'Write what you found, or list a faulty part.',
+                        error = tr('Write what you found, or list a faulty part.'),
                   );
                 }
                 Navigator.pop(ctx, {
@@ -312,7 +359,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                   'faultyComponents': faulty,
                 });
               },
-              child: const Text('Save findings'),
+              child: Text(tr('Save findings')),
             ),
           ],
         ),
@@ -324,9 +371,43 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       () => ref
           .read(apiClientProvider)
           .put('mechanic/jobs/${widget.id}/inspection', body: data),
-      success: 'Saved. The customer can read your findings.',
+      success: tr('Saved. The customer can read your findings.'),
     );
     if (ok) _refresh();
+  }
+
+  /// The inspection checklist. Saving keeps what was already written in "What I found". Items marked Fix or New can go
+  /// straight into the estimate builder as lines.
+  Future<void> _openChecklist(BookingDetail b) async {
+    final canEstimate = b.status == 'INSPECTING' || b.status == 'IN_PROGRESS';
+    final result = await Navigator.of(context).push<ChecklistResult>(
+      MaterialPageRoute(
+        builder: (_) => InspectionChecklistScreen(
+          initial: b.inspectionChecklist,
+          canEstimate: canEstimate,
+          onSave: (entries) => runAction(
+            context,
+            () => ref.read(apiClientProvider).put('mechanic/jobs/${widget.id}/inspection', body: {
+              if ((b.inspectionSummary ?? '').isNotEmpty) 'summary': b.inspectionSummary,
+              'faultyComponents': [
+                for (final c in b.faultyComponents) {'component': c.component, if (c.note != null) 'note': c.note},
+              ],
+              'checklist': [for (final e in entries) e.toJson()],
+            }),
+            success: tr('Checklist saved. The customer can see it.'),
+          ),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    _refresh();
+    if (result.buildEstimate) {
+      await _sendEstimate(b, initialLines: [
+        for (final e in result.entries)
+          if (e.result == 'REPLACE') ('PART', tr(e.item))
+          else if (e.result == 'FIX') ('LABOUR', tr('Repair: {1}', {'1': tr(e.item)})),
+      ]);
+    }
   }
 
   /// A short update the customer can read while the work goes on.
@@ -337,7 +418,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Update for the customer'),
+          title: Text(tr('Update for the customer')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -349,8 +430,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: 'What is happening?',
-                  hintText: 'Old clutch plate removed, fitting the new one',
+                  labelText: tr('What is happening?'),
+                  hintText: tr('Old clutch plate removed, fitting the new one'),
                   errorText: error,
                 ),
               ),
@@ -359,27 +440,28 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               key: const Key('progress-send'),
               onPressed: () => note.text.trim().length < 3
-                  ? setLocal(() => error = 'Write a short update.')
+                  ? setLocal(() => error = tr('Write a short update.'))
                   : Navigator.pop(ctx, note.text.trim()),
-              child: const Text('Send update'),
+              child: Text(tr('Send update')),
             ),
           ],
         ),
       ),
     );
     if (text == null || !mounted) return;
-    await _step('progress', body: {'note': text}, success: 'Update sent.');
+    await _step('progress', body: {'note': text}, success: tr('Update sent.'));
   }
 
   /// The estimate builder. A job with an agreed price gets "extra work"; one without gets the estimate that sets it.
   Future<void> _sendEstimate(
     BookingDetail b, {
     List<FilterItem> initialParts = const [],
+    List<(String, String)> initialLines = const [],
   }) async {
     final extra = b.hasQuote;
     final modelId = b.tractorIntelligence?.overview?.modelId;
@@ -393,6 +475,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           extraWork: extra,
           partSuggestions: suggestions,
           initialParts: initialParts,
+          initialLines: initialLines,
           onFindPart: () => Navigator.of(context).push<FilterItem>(
             MaterialPageRoute(
               builder: (_) => SparePartsFinderScreen(
@@ -408,7 +491,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               () => ref
                   .read(apiClientProvider)
                   .post('mechanic/jobs/${widget.id}/estimate', body: body),
-              success: 'Sent. We will tell you when the customer answers.',
+              success: tr('Sent. We will tell you when the customer answers.'),
             );
             if (ok) _refresh();
             return ok;
@@ -426,7 +509,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Work finished'),
+          title: Text(tr('Work finished')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -435,9 +518,9 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                   controller: summary,
                   maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'What did you do?',
-                    hintText: 'Changed engine oil and filter',
+                  decoration: InputDecoration(
+                    labelText: tr('What did you do?'),
+                    hintText: tr('Changed engine oil and filter'),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -446,8 +529,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Engine hours on the meter (optional)',
+                  decoration: InputDecoration(
+                    labelText: tr('Engine hours on the meter (optional)'),
                   ),
                 ),
                 if (error != null)
@@ -464,13 +547,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Back'),
+              child: Text(tr('Back')),
             ),
             FilledButton(
               onPressed: () {
                 if (summary.text.trim().length < 3) {
                   return setLocal(
-                    () => error = 'Write a short note of the work done.',
+                    () => error = tr('Write a short note of the work done.'),
                   );
                 }
                 Navigator.pop(ctx, {
@@ -480,7 +563,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                     'engineHours': double.parse(hours.text.trim()),
                 });
               },
-              child: const Text('Finish work'),
+              child: Text(tr('Finish work')),
             ),
           ],
         ),
@@ -490,7 +573,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       await _step(
         'work-done',
         body: data,
-        success: 'Done. Ask the customer for their 6-digit code.',
+        success: tr('Done. Ask the customer for their 6-digit code.'),
       );
     }
   }
@@ -502,12 +585,12 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Customer code'),
+          title: Text(tr('Customer code')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Ask the customer for the 6-digit code shown in their app once they are happy with the work.',
+              Text(
+                tr('Ask the customer for the 6-digit code shown in their app once they are happy with the work.'),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -538,13 +621,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Back'),
+              child: Text(tr('Back')),
             ),
             FilledButton(
               onPressed: () => code.text.length == 6
                   ? Navigator.pop(ctx, code.text)
-                  : setLocal(() => error = 'Enter all 6 digits.'),
-              child: const Text('Complete job'),
+                  : setLocal(() => error = tr('Enter all 6 digits.')),
+              child: Text(tr('Complete job')),
             ),
           ],
         ),
@@ -555,25 +638,25 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       await ref
           .read(apiClientProvider)
           .post('mechanic/jobs/${widget.id}/complete', body: {'code': entered});
-      if (mounted) showSnack(context, 'Job completed. Well done!');
+      if (mounted) showSnack(context, tr('Job completed. Well done!'));
       _refresh();
     } on ApiException catch (e) {
       if (!mounted) return;
       final left = e.context['attemptsLeft'];
       showSnack(
         context,
-        left != null ? '${e.message} ($left tries left)' : e.message,
+        left != null ? tr('{message} ({left} tries left)', {'message': e.message, 'left': left}) : e.message,
         error: true,
       );
       if (e.code == 'COMPLETION_CODE_EXPIRED' ||
           e.code == 'COMPLETION_CODE_LOCKED') {
         final again = await confirmDialog(
           context,
-          title: 'Send a new code?',
-          message: 'The customer will see a fresh 6-digit code in their app.',
-          confirmLabel: 'Send new code',
+          title: tr('Send a new code?'),
+          message: tr('The customer will see a fresh 6-digit code in their app.'),
+          confirmLabel: tr('Send new code'),
         );
-        if (again) await _step('reissue-code', success: 'New code sent.');
+        if (again) await _step('reissue-code', success: tr('New code sent.'));
       }
     } catch (e) {
       if (mounted) showSnack(context, errorText(e), error: true);
@@ -587,13 +670,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Confirmed with the customer?'),
+        title: Text(tr('Confirmed with the customer?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Only confirm once you have spoken to them and they know you are coming.',
+            Text(
+              tr('Only confirm once you have spoken to them and they know you are coming.'),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -602,9 +685,9 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               maxLines: 2,
               maxLength: 300,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'What did you agree? (optional)',
-                hintText: 'Arriving at 10, meet at the water tank',
+              decoration: InputDecoration(
+                labelText: tr('What did you agree? (optional)'),
+                hintText: tr('Arriving at 10, meet at the water tank'),
               ),
             ),
           ],
@@ -612,12 +695,12 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Back'),
+            child: Text(tr('Back')),
           ),
           FilledButton(
             key: const Key('confirm-yes'),
             onPressed: () => Navigator.pop(ctx, note.text.trim()),
-            child: const Text('Yes, confirmed'),
+            child: Text(tr('Yes, confirmed')),
           ),
         ],
       ),
@@ -626,7 +709,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
     await _step(
       'confirm',
       body: {if (result.isNotEmpty) 'note': result},
-      success: 'Saved. Our team and the customer can see you have confirmed.',
+      success: tr('Saved. Our team and the customer can see you have confirmed.'),
     );
   }
 
@@ -645,14 +728,14 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text("Can't take this job?"),
+          title: Text(tr("Can't take this job?")),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Tell our team why. They will choose another mechanic. The customer is not shown your reason.',
+                Text(
+                  tr('Tell our team why. They will choose another mechanic. The customer is not shown your reason.'),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -677,7 +760,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                   maxLength: 300,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    labelText: 'Reason',
+                    labelText: tr('Reason'),
                     errorText: error,
                   ),
                 ),
@@ -687,20 +770,20 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Back'),
+              child: Text(tr('Back')),
             ),
             FilledButton(
               key: const Key('reject-yes'),
-              style: FilledButton.styleFrom(backgroundColor: TcColors.danger),
+              style: dangerButtonStyle,
               onPressed: () {
                 final r = reason.text.trim();
                 if (r.length < 3) {
-                  setLocal(() => error = 'Please give a reason.');
+                  setLocal(() => error = tr('Please give a reason.'));
                   return;
                 }
                 Navigator.pop(ctx, r);
               },
-              child: const Text('Turn this job down'),
+              child: Text(tr('Turn this job down')),
             ),
           ],
         ),
@@ -712,7 +795,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       () => ref
           .read(apiClientProvider)
           .post('mechanic/jobs/${widget.id}/reject', body: {'reason': text}),
-      success: 'Done. Our team will choose another mechanic.',
+      success: tr('Done. Our team will choose another mechanic.'),
     );
     if (!ok || !mounted) return;
     // The job is no longer theirs, so this page would only show "not found": refresh the lists and leave.
@@ -725,15 +808,15 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
     final total = b.invoice?.grandTotal;
     final sure = await confirmDialog(
       context,
-      title: 'Record cash received?',
+      title: tr('Record cash received?'),
       message:
-          'Only confirm if the customer has handed you ${rupees(total)} in cash. Our team will check this with you.',
-      confirmLabel: 'Yes, I received it',
+          tr('Only confirm if the customer has handed you {1} in cash. Our team will check this with you.', {'1': rupees(total)}),
+      confirmLabel: tr('Yes, I received it'),
     );
     if (sure) {
       await _step(
         'cash-payment',
-        success: 'Cash recorded. Our team will confirm it.',
+        success: tr('Cash recorded. Our team will confirm it.'),
       );
     }
   }
@@ -742,7 +825,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
   Widget build(BuildContext context) {
     final job = ref.watch(jobProvider(widget.id));
     return Scaffold(
-      appBar: AppBar(title: Text(job.value?.bookingNo ?? 'Job')),
+      appBar: AppBar(title: Text(job.value?.bookingNo ?? tr('Job'))),
       body: RefreshIndicator(
         onRefresh: () async {
           _refresh();
@@ -764,15 +847,16 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       padding: const EdgeInsets.all(TcSpace.lg),
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // The chip keeps its own width (a long status wraps instead of stretching it across the row).
+            // The chip keeps its own width and takes all the room the date leaves (a Spacer here would halve it).
             Flexible(
               child: StatusChip(
                 mechanicStatusLabel(b.status),
                 tone: statusTone(b.status),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: TcSpace.md),
             Text(dayText(b.scheduledStart), style: t.bodySmall),
           ],
         ),
@@ -784,7 +868,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         _actions(b),
         const SizedBox(height: TcSpace.md),
         SectionCard(
-          title: 'Customer',
+          title: tr('Customer'),
           child: Row(
             children: [
               const CircleAvatar(
@@ -798,7 +882,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      b.customer?.fullName ?? 'Customer',
+                      b.customer?.fullName ?? tr('Customer'),
                       style: t.titleMedium,
                     ),
                     if (b.customer?.phone != null)
@@ -811,7 +895,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               ),
               if (b.customer?.phone != null)
                 IconButton.filled(
-                  tooltip: 'Call customer',
+                  tooltip: tr('Call customer'),
                   iconSize: 26,
                   onPressed: () =>
                       runAction(context, () => callPhone(b.customer!.phone!)),
@@ -824,27 +908,27 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         if (b.mechanicConfirmedAt != null) ...[
           const SizedBox(height: TcSpace.md),
           Banner2(
-            'You confirmed this visit with the customer${b.mechanicConfirmNote != null ? ': ${b.mechanicConfirmNote}' : '.'}',
+            b.mechanicConfirmNote != null ? tr('You confirmed this visit with the customer: {note}', {'note': b.mechanicConfirmNote}) : tr('You confirmed this visit with the customer.'),
             tone: Tone.success,
             icon: Icons.check_circle_outline,
           ),
         ],
         const SizedBox(height: TcSpace.md),
         SectionCard(
-          title: 'Job',
+          title: tr('Job'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              LabeledValue('Request', b.requestLabel),
+              LabeledValue(tr('Request'), b.requestLabel),
               if (b.services.isNotEmpty)
-                LabeledValue('Services', b.services.join(', ')),
+                LabeledValue(tr('Services'), b.services.join(', ')),
               if (b.customerNotes != null)
-                LabeledValue('Customer says', b.customerNotes),
+                LabeledValue(tr('Customer says'), b.customerNotes),
               LabeledValue(
-                'When',
-                '${dayText(b.scheduledStart)}\n${b.slotLabel}',
+                tr('When'),
+                '${dayText(b.scheduledStart)}\n${tr(b.slotLabel)}',
               ),
-              LabeledValue('Where', b.serviceAddress),
+              LabeledValue(tr('Where'), b.serviceAddress),
               if (b.serviceLat != null && b.serviceLng != null) ...[
                 const SizedBox(height: 6),
                 OutlinedButton.icon(
@@ -854,13 +938,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                     () => openMap(b.serviceLat!, b.serviceLng!),
                   ),
                   icon: const Icon(Icons.map_outlined),
-                  label: const Text('Open in maps'),
+                  label: Text(tr('Open in maps')),
                 ),
               ] else
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'The customer did not share a map location. Use the address, or call them.',
+                    tr('The customer did not share a map location. Use the address, or call them.'),
                     style: t.bodySmall,
                   ),
                 ),
@@ -868,12 +952,12 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
-                    'No price is agreed yet. Inspect the tractor and send the customer an estimate.',
+                    tr('No price is agreed yet. Inspect the tractor and send the customer an estimate.'),
                     style: t.bodySmall,
                   ),
                 ),
               if (b.workSummary != null)
-                LabeledValue('Work done', b.workSummary),
+                LabeledValue(tr('Work done'), b.workSummary),
             ],
           ),
         ),
@@ -902,7 +986,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         if (b.hasFindings) ...[
           const SizedBox(height: TcSpace.md),
           SectionCard(
-            title: 'Your findings',
+            title: tr('Your findings'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -916,8 +1000,20 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                       style: t.bodyMedium,
                     ),
                   ),
+                if (b.inspectionChecklist.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  InspectionChecklistView(entries: b.inspectionChecklist),
+                ],
               ],
             ),
+          ),
+        ],
+        if (b.review != null) ...[
+          const SizedBox(height: TcSpace.md),
+          SectionCard(
+            key: const Key('job-review'),
+            title: tr('The customer\'s rating'),
+            child: ReviewSummary(review: b.review!),
           ),
         ],
         for (final e in b.estimates) ...[
@@ -930,7 +1026,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         if (b.progress.isNotEmpty) ...[
           const SizedBox(height: TcSpace.md),
           SectionCard(
-            title: 'Updates you sent',
+            title: tr('Updates you sent'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -949,7 +1045,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         if (b.proposedParts.isNotEmpty) ...[
           const SizedBox(height: TcSpace.md),
           Banner2(
-            'Waiting for the customer to approve: ${b.proposedParts.map((p) => p.name).join(', ')}',
+            tr('Waiting for the customer to approve: {1}', {'1': b.proposedParts.map((p) => p.name).join(', ')}),
             tone: Tone.warning,
             icon: Icons.hourglass_top,
           ),
@@ -958,11 +1054,11 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           const SizedBox(height: TcSpace.md),
           SectionCard(
             title: b.invoice != null
-                ? 'Bill ${b.invoice!.number ?? ''}'
-                : 'Job price',
+                ? tr('Bill {1}', {'1': b.invoice!.number ?? ''})
+                : tr('Job price'),
             trailing: cashRecorded
                 ? StatusChip(
-                    b.payment!.status == 'SUCCEEDED' ? 'Paid' : 'Cash recorded',
+                    b.payment!.status == 'SUCCEEDED' ? tr('Paid') : tr('Cash recorded'),
                     tone: b.payment!.status == 'SUCCEEDED'
                         ? Tone.success
                         : Tone.warning,
@@ -977,12 +1073,12 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         const SizedBox(height: TcSpace.md),
         if (b.tracker != null)
           SectionCard(
-            title: 'Progress',
+            title: tr('Progress'),
             child: StageTracker(tracker: b.tracker!),
           )
         else
           SectionCard(
-            title: 'Progress',
+            title: tr('Progress'),
             child: TimelineView(
               entries: b.timeline,
               label: mechanicStatusLabel,
@@ -995,11 +1091,11 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
 
   /// The customer's tractor: a picture first, because it is the quickest way to see what is being worked on.
   Widget _tractorCard(BookingDetail b) {
-    final tr = b.tractor;
-    final photo = tr?.photoUrl;
-    final version = tr?.variantName;
+    final trac = b.tractor;
+    final photo = trac?.photoUrl;
+    final version = trac?.variantName;
     return SectionCard(
-      title: 'Tractor',
+      title: tr('Tractor'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1011,31 +1107,31 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Tap the photo to see it full size.',
+              tr('Tap the photo to see it full size.'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
           ] else ...[
-            const Banner2(
-              'The customer has not added a photo of the tractor.',
+            Banner2(
+              tr('The customer has not added a photo of the tractor.'),
               tone: Tone.neutral,
               icon: Icons.no_photography_outlined,
             ),
             const SizedBox(height: 8),
           ],
-          LabeledValue('Model', b.tractorName),
+          LabeledValue(tr('Model'), b.tractorName),
           if (version != null && version != 'Standard')
-            LabeledValue('Version', version),
-          if (tr?.driveType != null) LabeledValue('Drive', tr!.driveType),
-          if (tr?.horsepower != null)
-            LabeledValue('Power', '${tr!.horsepower} hp'),
-          if (tr?.ageText != null) LabeledValue('Age', tr!.ageText),
-          if (tr?.manufacturingYear != null)
-            LabeledValue('Year made', '${tr!.manufacturingYear}'),
-          if (tr?.engineHours != null && tr!.engineHours != '0')
-            LabeledValue('Engine hours', tr.engineHours),
+            LabeledValue(tr('Version'), version),
+          if (trac?.driveType != null) LabeledValue(tr('Drive'), trac!.driveType),
+          if (trac?.horsepower != null)
+            LabeledValue(tr('Power'), '${trac!.horsepower} hp'),
+          if (trac?.ageText != null) LabeledValue(tr('Age'), trac!.ageText),
+          if (trac?.manufacturingYear != null)
+            LabeledValue(tr('Year made'), '${trac!.manufacturingYear}'),
+          if (trac?.engineHours != null && trac!.engineHours != '0')
+            LabeledValue(tr('Engine hours'), trac.engineHours),
           if (b.tractorRegistration != null)
-            LabeledValue('Registration', b.tractorRegistration),
+            LabeledValue(tr('Registration'), b.tractorRegistration),
         ],
       ),
     );
@@ -1078,16 +1174,16 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Tractor Intelligence', style: t.titleMedium),
+                    Text(tr('Tractor Intelligence'), style: t.titleMedium),
                     Text(p.tractor.title, style: t.bodyMedium),
                     Text(notes.join(' · '), style: t.bodySmall),
                   ],
                 ),
               ),
               if (due.isNotEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(right: 8),
-                  child: StatusChip('Due', tone: Tone.warning),
+                  child: StatusChip(tr('Due'), tone: Tone.warning),
                 ),
               const Icon(Icons.chevron_right),
             ],
@@ -1102,8 +1198,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
   Widget _specCard(BookingDetail b) {
     final sheet = b.technicalSheet;
     if (sheet == null) {
-      return const Banner2(
-        'This tractor is not in our catalogue, so there is no specification on file. Check the tractor itself, or ask the customer.',
+      return Banner2(
+        tr('This tractor is not in our catalogue, so there is no specification on file. Check the tractor itself, or ask the customer.'),
         tone: Tone.neutral,
         icon: Icons.info_outline,
       );
@@ -1131,10 +1227,10 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         ),
         shape: const Border(),
         collapsedShape: const Border(),
-        title: Text('Specification and parts', style: t.titleMedium),
+        title: Text(tr('Specification and parts'), style: t.titleMedium),
         subtitle: Text(
           spec == null
-              ? '$title · no figures recorded'
+              ? tr('{title} · no figures recorded', {'title': title})
               : '$title · ${spec.isVerified ? 'verified' : 'not verified'}${sheet.parts.isEmpty ? '' : ' · ${sheet.parts.length} compatible parts'}',
           style: t.bodySmall,
         ),
@@ -1142,7 +1238,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         children: [
           SpecSheetView(spec: spec),
           const SizedBox(height: TcSpace.lg),
-          Text('Compatible spare parts', style: t.titleSmall),
+          Text(tr('Compatible spare parts'), style: t.titleSmall),
           const SizedBox(height: 4),
           CompatiblePartsView(parts: sheet.parts),
         ],
@@ -1160,8 +1256,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!confirmed) ...[
-              const Banner2(
-                'Our team assigned this job to you. Call the customer to confirm the visit before you set off.',
+              Banner2(
+                tr('Our team assigned this job to you. Call the customer to confirm the visit before you set off.'),
                 icon: Icons.phone_in_talk_outlined,
               ),
               const SizedBox(height: 10),
@@ -1169,30 +1265,30 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 key: const Key('step-confirm'),
                 brand: true,
                 spinner: false,
-                label: 'I have spoken to the customer',
+                label: tr('I have spoken to the customer'),
                 icon: Icons.check,
                 onPressed: _confirmWithCustomer,
               ),
               const SizedBox(height: 10),
               BusyButton(
                 key: const Key('step-en-route'),
-                label: "I'm on my way",
+                label: tr("I'm on my way"),
                 icon: Icons.directions,
                 outlined: true,
                 onPressed: () => _step(
                   'en-route',
-                  success: 'The customer can see you are on the way.',
+                  success: tr('The customer can see you are on the way.'),
                 ),
               ),
             ] else
               BusyButton(
                 key: const Key('step-en-route'),
                 brand: true,
-                label: "I'm on my way",
+                label: tr("I'm on my way"),
                 icon: Icons.directions,
                 onPressed: () => _step(
                   'en-route',
-                  success: 'The customer can see you are on the way.',
+                  success: tr('The customer can see you are on the way.'),
                 ),
               ),
             const SizedBox(height: 6),
@@ -1201,7 +1297,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 key: const Key('step-reject'),
                 onPressed: _rejectJob,
                 icon: const Icon(Icons.block, size: 20),
-                label: const Text("I can't take this job"),
+                label: Text(tr("I can't take this job")),
                 style: TextButton.styleFrom(
                   foregroundColor: TcColors.danger,
                   minimumSize: const Size(48, 48),
@@ -1213,18 +1309,35 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       case 'EN_ROUTE':
         return Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _shareError != null
+                  ? Banner2(
+                      tr('The customer cannot see you on the map: {1}', {'1': _shareError!}),
+                      key: const Key('live-share-error'),
+                      tone: Tone.warning,
+                      icon: Icons.location_off_outlined,
+                    )
+                  : Banner2(
+                      _lastShared == null
+                          ? tr('Sharing your location with the customer while you are on the way. Keep this screen open.')
+                          : tr('The customer can see you on a map. Last shared {1}. Keep this screen open.', {'1': timeText(_lastShared!)}),
+                      key: const Key('live-share'),
+                      icon: Icons.share_location,
+                    ),
+            ),
             BusyButton(
               key: const Key('step-arrived'),
               brand: true,
-              label: "I've arrived",
+              label: tr("I've arrived"),
               icon: Icons.place,
-              onPressed: () => _step('arrived', success: 'Marked as arrived.'),
+              onPressed: () => _step('arrived', success: tr('Marked as arrived.')),
             ),
             if (!confirmed) ...[
               const SizedBox(height: 10),
               BusyButton(
                 key: const Key('step-confirm'),
-                label: 'I have spoken to the customer',
+                label: tr('I have spoken to the customer'),
                 icon: Icons.check,
                 outlined: true,
                 onPressed: _confirmWithCustomer,
@@ -1236,31 +1349,31 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         return Column(
           children: [
             if (!b.hasQuote)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 10),
                 child: Banner2(
-                  'This job has no agreed price yet. Inspect the tractor, then send the customer an estimate. Work starts when they approve it.',
+                  tr('This job has no agreed price yet. Inspect the tractor, then send the customer an estimate. Work starts when they approve it.'),
                   icon: Icons.info_outline,
                 ),
               ),
             BusyButton(
               key: const Key('step-inspect'),
               brand: true,
-              label: 'Start inspection',
+              label: tr('Start inspection'),
               icon: Icons.search,
               onPressed: () => _step(
                 'inspection/start',
-                success: 'Inspection started. The customer can see it.',
+                success: tr('Inspection started. The customer can see it.'),
               ),
             ),
             if (b.hasQuote) ...[
               const SizedBox(height: 10),
               BusyButton(
                 key: const Key('step-start'),
-                label: 'Start work',
+                label: tr('Start work'),
                 icon: Icons.play_arrow,
                 outlined: true,
-                onPressed: () => _step('start', success: 'Work started.'),
+                onPressed: () => _step('start', success: tr('Work started.')),
               ),
             ],
           ],
@@ -1269,11 +1382,21 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         return Column(
           children: [
             BusyButton(
+              key: const Key('step-checklist'),
+              spinner: false,
+              label: b.inspectionChecklist.isEmpty
+                  ? tr('Inspection checklist')
+                  : tr('Edit the inspection checklist'),
+              icon: Icons.fact_check_outlined,
+              onPressed: () => _openChecklist(b),
+            ),
+            const SizedBox(height: 10),
+            BusyButton(
               key: const Key('step-findings'),
               spinner: false,
               label: b.hasFindings
-                  ? 'Edit what I found'
-                  : 'Record what I found',
+                  ? tr('Edit what I found')
+                  : tr('Record what I found'),
               icon: Icons.edit_note,
               outlined: true,
               onPressed: () => _recordFindings(b),
@@ -1283,8 +1406,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               key: const Key('step-estimate'),
               spinner: false,
               label: b.hasQuote
-                  ? 'Send extra-work estimate'
-                  : 'Send estimate to customer',
+                  ? tr('Send extra-work estimate')
+                  : tr('Send estimate to customer'),
               icon: Icons.request_quote_outlined,
               onPressed: () => _sendEstimate(b),
             ),
@@ -1292,17 +1415,17 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               const SizedBox(height: 10),
               BusyButton(
                 key: const Key('step-start'),
-                label: 'Start the agreed work',
+                label: tr('Start the agreed work'),
                 icon: Icons.play_arrow,
                 outlined: true,
-                onPressed: () => _step('start', success: 'Work started.'),
+                onPressed: () => _step('start', success: tr('Work started.')),
               ),
             ],
             TextButton.icon(
               key: const Key('step-update'),
               onPressed: _postUpdate,
               icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Post an update'),
+              label: Text(tr('Post an update')),
             ),
           ],
         );
@@ -1313,7 +1436,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               key: const Key('step-work-done'),
               brand: true,
               spinner: false,
-              label: 'Work is finished',
+              label: tr('Work is finished'),
               icon: Icons.check_circle_outline,
               onPressed: _finishWork,
             ),
@@ -1321,7 +1444,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             BusyButton(
               key: const Key('step-add-part'),
               spinner: false,
-              label: 'I need an extra part',
+              label: tr('I need an extra part'),
               icon: Icons.add_circle_outline,
               outlined: true,
               onPressed: _proposePart,
@@ -1330,7 +1453,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             BusyButton(
               key: const Key('step-extra-estimate'),
               spinner: false,
-              label: 'I found extra work: send estimate',
+              label: tr('I found extra work: send estimate'),
               icon: Icons.request_quote_outlined,
               outlined: true,
               onPressed: () => _sendEstimate(b),
@@ -1339,7 +1462,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               key: const Key('step-update'),
               onPressed: _postUpdate,
               icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Post an update'),
+              label: Text(tr('Post an update')),
             ),
           ],
         );
@@ -1348,8 +1471,8 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           children: [
             Banner2(
               b.waitingEstimate != null
-                  ? 'Waiting for the customer to answer your ${b.waitingEstimate!.isExtra ? 'extra-work estimate' : 'estimate'} of ${rupees(b.waitingEstimate!.grandTotal)}. You can call them.'
-                  : 'The customer has to approve the extra part before you carry on. You can call them.',
+                  ? (b.waitingEstimate!.isExtra ? tr('Waiting for the customer to answer your extra-work estimate of {total}. You can call them.', {'total': rupees(b.waitingEstimate!.grandTotal)}) : tr('Waiting for the customer to answer your estimate of {total}. You can call them.', {'total': rupees(b.waitingEstimate!.grandTotal)}))
+                  : tr('The customer has to approve the extra part before you carry on. You can call them.'),
               tone: Tone.warning,
               icon: Icons.hourglass_top,
             ),
@@ -1357,7 +1480,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               key: const Key('step-update'),
               onPressed: _postUpdate,
               icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Post an update'),
+              label: Text(tr('Post an update')),
             ),
           ],
         );
@@ -1367,37 +1490,37 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             BusyButton(
               key: const Key('step-complete'),
               brand: true,
-              label: 'Enter customer code',
+              label: tr('Enter customer code'),
               icon: Icons.pin_outlined,
               onPressed: _enterCode,
             ),
             const SizedBox(height: 8),
             Text(
-              'The customer sees a 6-digit code in their app. Ask for it once they are happy.',
+              tr('The customer sees a 6-digit code in their app. Ask for it once they are happy.'),
               style: t.bodySmall,
             ),
             TextButton(
-              onPressed: () => _step('reissue-code', success: 'New code sent.'),
-              child: const Text('Customer lost the code? Send a new one'),
+              onPressed: () => _step('reissue-code', success: tr('New code sent.')),
+              child: Text(tr('Customer lost the code? Send a new one')),
             ),
           ],
         );
       case 'COMPLETED':
         if (b.payment == null && b.invoice != null) {
           return SectionCard(
-            title: 'Payment',
+            title: tr('Payment'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'If the customer pays online, nothing more to do. If they paid you cash, record it here.',
+                  tr('If the customer pays online, nothing more to do. If they paid you cash, record it here.'),
                   style: t.bodyMedium,
                 ),
                 const SizedBox(height: 12),
                 BusyButton(
                   key: const Key('step-cash'),
                   label:
-                      'Record cash received (${rupees(b.invoice!.grandTotal)})',
+                      tr('Record cash received ({1})', {'1': rupees(b.invoice!.grandTotal)}),
                   icon: Icons.payments_outlined,
                   outlined: true,
                   onPressed: () => _recordCash(b),
@@ -1407,22 +1530,22 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           );
         }
         if (b.invoice == null) {
-          return const Banner2(
-            'Completed. This request had no price set, so our team will bill it separately.',
+          return Banner2(
+            tr('Completed. This request had no price set, so our team will bill it separately.'),
             tone: Tone.success,
             icon: Icons.check_circle_outline,
           );
         }
         return Banner2(
           b.payment?.status == 'SUCCEEDED'
-              ? 'Completed and paid.'
-              : 'Completed. Cash recorded: our team will confirm it.',
+              ? tr('Completed and paid.')
+              : tr('Completed. Cash recorded: our team will confirm it.'),
           tone: Tone.success,
           icon: Icons.check_circle_outline,
         );
       case 'CANCELLED':
-        return const Banner2(
-          'This job was cancelled.',
+        return Banner2(
+          tr('This job was cancelled.'),
           tone: Tone.danger,
           icon: Icons.cancel_outlined,
         );

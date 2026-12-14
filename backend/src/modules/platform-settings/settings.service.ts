@@ -161,6 +161,21 @@ export class SettingsService {
         this.config.get<string | undefined>('GOOGLE_OAUTH_CLIENT_IDS'),
         this.config.get<string | undefined>('APPLE_CLIENT_IDS'),
       ),
+      // Help & Support and About in the apps. null: not set up yet, and the apps say so instead of guessing.
+      support: {
+        phone: await this.getOptionalString('support.phone'),
+        whatsapp: await this.getOptionalString('support.whatsapp'),
+        email: await this.getOptionalString('support.email'),
+        hours: await this.getOptionalString('support.hours'),
+      },
+      legal: {
+        companyName: await this.getOptionalString('invoice.issuer_legal_name'),
+        companyAddress: await this.getOptionalString('invoice.issuer_address'),
+        termsVersion: await this.getOptionalString('legal.terms_version'),
+        privacyVersion: await this.getOptionalString('legal.privacy_version'),
+        termsUrl: await this.getOptionalString('legal.terms_url'),
+        privacyUrl: await this.getOptionalString('legal.privacy_url'),
+      },
     };
   }
 }

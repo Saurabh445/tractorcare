@@ -135,9 +135,26 @@ export class JobsService {
     return this.step(auth, bookingId, BookingStatus.EN_ROUTE, meta, async () => ({ jobData: { enRouteAt: new Date() }, reason: 'On the way' }));
   }
 
+  /**
+   * The mechanic's phone reports where it is while they are on the way, so the customer can watch them come on a map.
+   * Only the latest point is kept (no trail), only while the booking is EN_ROUTE, and it is cleared on arrival. Not
+   * audited point by point: it is not a decision, and an audit row every 30 seconds would drown the log.
+   */
+  async liveLocation(auth: AuthContext, bookingId: string, dto: { lat: number; lng: number; accuracyM?: number }) {
+    const mechanic = await this.profiles.mechanicOf(auth.userId);
+    const booking = await this.prisma.booking.findFirst({ where: { id: bookingId, currentMechanicId: mechanic.id }, select: { status: true } });
+    if (!booking) throw new NotFoundException({ code: 'JOB_NOT_FOUND', message: 'That job was not found.' });
+    if (booking.status !== BookingStatus.EN_ROUTE) {
+      throw new ConflictException({ code: 'LOCATION_NOT_NEEDED', message: 'Your location is shared only while you are on the way.' });
+    }
+    const at = new Date();
+    await this.prisma.jobRecord.update({ where: { bookingId }, data: { liveLat: dto.lat, liveLng: dto.lng, liveAccuracyM: dto.accuracyM ?? null, liveAt: at } });
+    return { sharedAt: at.toISOString() };
+  }
+
   arrived(auth: AuthContext, bookingId: string, dto: ArrivedDto, meta: RequestMeta) {
     return this.step(auth, bookingId, BookingStatus.ARRIVED, meta, async () => ({
-      jobData: { arrivedAt: new Date(), arrivalLat: dto.lat, arrivalLng: dto.lng },
+      jobData: { arrivedAt: new Date(), arrivalLat: dto.lat, arrivalLng: dto.lng, liveLat: null, liveLng: null, liveAccuracyM: null, liveAt: null },
       reason: 'Arrived at the tractor',
     }));
   }

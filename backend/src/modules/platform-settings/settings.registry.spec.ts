@@ -32,6 +32,18 @@ describe('setting registry', () => {
     expect(checkSettingValue(ttl, Number.NaN)).toMatchObject({ ok: false });
   });
 
+  it('accepts only rising whole-number lists for range settings', () => {
+    const ranges = def('usage.hour_ranges');
+    expect(checkSettingValue(ranges, ' 500, 1000,2000 ')).toEqual({ ok: true, value: '500,1000,2000' });
+    expect(checkSettingValue(ranges, '1000,500')).toMatchObject({ ok: false });
+    expect(checkSettingValue(ranges, '500,500')).toMatchObject({ ok: false });
+    expect(checkSettingValue(ranges, '0,500')).toMatchObject({ ok: false });
+    expect(checkSettingValue(ranges, '500,abc')).toMatchObject({ ok: false });
+    expect(checkSettingValue(ranges, '300000')).toMatchObject({ ok: false });
+    expect(checkSettingValue(def('usage.hp_ranges'), '30,40,50')).toEqual({ ok: true, value: '30,40,50' });
+    expect(checkSettingValue(def('usage.warn_hours_per_day'), 25)).toMatchObject({ ok: false });
+  });
+
   it('says why a value was refused', () => {
     expect(checkSettingValue(def('dispatch.offer_ttl_seconds'), 5)).toEqual({ ok: false, reason: 'must be at least 10' });
   });

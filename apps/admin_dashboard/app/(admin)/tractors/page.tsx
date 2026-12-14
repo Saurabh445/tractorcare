@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useAction, useCan } from '@/components/hooks';
+import { Icon } from '@/components/icons';
 import { Badge, Button, Card, ErrorBox, Input, Modal, Notice, PageHeader, Select, Spinner, Textarea } from '@/components/ui';
 import { api } from '@/lib/api';
 
@@ -62,14 +63,14 @@ function ModelRow({ m, canWrite }: { m: Model; canWrite: boolean }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/api/bff${m.imageUrl}`} alt={`${m.name}`} className="h-14 w-20 rounded border border-border object-cover" />
       ) : (
-        <div className="flex h-14 w-20 items-center justify-center rounded border border-dashed border-border text-[10px] text-text-muted">No picture</div>
+        <div title="No picture" aria-label="No picture" role="img" className="flex h-14 w-20 shrink-0 items-center justify-center rounded-md border border-dashed border-border-strong bg-background text-border-strong"><Icon name="tractor" size={24} /></div>
       )}
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{m.name} {!m.isActive && <Badge tone="danger">Hidden from customers</Badge>}</p>
         <p className="text-xs text-text-muted">{[m.horsepower ? `${m.horsepower} hp` : null, m.category].filter(Boolean).join(' · ') || 'No power or category set'}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {m.variants.map((v) => (
-            <Link key={v.id} href={`/tractors/variant/${v.id}`} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs hover:border-primary">
+            <Link key={v.id} href={`/tractors/variant/${v.id}`} className="inline-flex items-center gap-1 rounded-[6px] border border-border px-2 py-0.5 text-xs hover:border-primary">
               {v.name}
               <Badge tone={variantTone(v)}>{!v.hasSpec ? 'no spec' : v.isVerified ? 'verified' : 'unverified'}</Badge>
             </Link>
@@ -79,7 +80,7 @@ function ModelRow({ m, canWrite }: { m: Model; canWrite: boolean }) {
       {canWrite && (
         <div>
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={`Picture for ${m.name}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ''; }} />
-          <Button small variant="secondary" disabled={upload.isPending} onClick={() => file.current?.click()}>{upload.isPending ? 'Uploading…' : m.imageUrl ? 'Change picture' : 'Add picture'}</Button>
+          <Button small variant="secondary" loading={upload.isPending} onClick={() => file.current?.click()}>{upload.isPending ? 'Uploading…' : m.imageUrl ? 'Change picture' : 'Add picture'}</Button>
           {upload.isError && <p className="mt-1 max-w-48 text-xs text-danger">{upload.error.message}</p>}
         </div>
       )}
@@ -117,7 +118,7 @@ export default function TractorsPage() {
         <strong>{verified}</strong> of {all.length} variants have a verified specification, <strong>{unverified}</strong> have specifications nobody has checked yet, and <strong>{missing}</strong> have none. Mechanics see an “not verified” label on anything unchecked, so check the figures against the maker&apos;s documents and tick “verified” on each variant.
       </Notice></div>
       <div className="mb-4 flex flex-wrap items-center gap-4">
-        <div className="w-64"><Input aria-label="Find a brand or model" placeholder="Find a brand or model" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
+        <div className="w-full sm:w-64"><Input aria-label="Find a brand or model" placeholder="Find a brand or model" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={attention} onChange={(e) => setAttention(e.target.checked)} /> Only models that still need checking</label>
       </div>
       {brands.length === 0 ? <Notice>No models match.</Notice> : (

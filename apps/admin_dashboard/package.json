@@ -2,7 +2,7 @@
   "name": "@tractorcare/admin-dashboard",
   "version": "0.1.0",
   "private": true,
-  "description": "TractorCare admin dashboard (Next.js). Talks to the backend only through its own server (httpOnly cookie sessions); the browser never holds a token.",
+  "description": "TractorMitra admin dashboard (Next.js). Talks to the backend only through its own server (httpOnly cookie sessions); the browser never holds a token.",
   "scripts": {
     "dev": "next dev --port 3000 --hostname 127.0.0.1",
     "build": "next build",

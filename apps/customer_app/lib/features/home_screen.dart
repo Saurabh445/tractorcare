@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import '../data/request_kinds.dart';
 import 'booking_card.dart';
+import 'pending_readings_card.dart';
 import 'inbox_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -41,28 +42,46 @@ class HomeScreen extends ConsumerWidget {
               TcSpace.xl,
             ),
             children: [
-              // The brand and the bell on one line, then a plain greeting.
+              // Where the mechanic should come (tap to change), the bell and the profile photo on one line, then a
+              // plain greeting.
               Row(
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: BrandMark(name: config?.brandName ?? 'TractorCare', size: 30),
-                    ),
-                  ),
+                  const Expanded(child: LocationBar()),
+                  const SizedBox(width: TcSpace.sm),
                   NotificationBell(
                     onPressed: () => context.push('/notifications'),
                   ),
+                  const SizedBox(width: 2),
+                  Consumer(builder: (context, ref, _) {
+                    final a = ref.watch(accountProvider).value;
+                    return GestureDetector(
+                      key: const Key('home-avatar'),
+                      onTap: () => context.go('/profile'),
+                      child: ProfilePhoto(name: a?.fullName ?? name, photoUrl: a?.photoUrl, radius: 18),
+                    );
+                  }),
                 ],
               ),
               const SizedBox(height: TcSpace.lg),
               Text(
-                name.isEmpty ? 'Hello' : 'Hello, $name',
+                name.isEmpty ? tr('Hello') : tr('Hello, {name}', {'name': name}),
                 style: t.titleLarge?.copyWith(fontSize: 20),
               ),
               const SizedBox(height: 2),
-              Text('What does your tractor need today?', style: t.bodySmall),
+              Text(tr('What does your tractor need today?'), style: t.bodySmall),
               const SizedBox(height: TcSpace.lg),
+              // Readings typed without internet, sent by themselves once the phone is online.
+              const PendingReadingsCard(),
+              // One tap to the hour meter: kept on Home so readings stay current (they drive service reminders).
+              tractors.maybeWhen(
+                data: (list) => list.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: TcSpace.lg),
+                        child: _UpdateHoursCard(tractors: list),
+                      ),
+                orElse: () => const SizedBox.shrink(),
+              ),
               if (config?.devMode == true && config?.devNotice != null) ...[
                 Banner2(
                   config!.devNotice!,
@@ -73,8 +92,8 @@ class HomeScreen extends ConsumerWidget {
               ],
               HeroBanner(
                 image: TcImage.tractorRed,
-                title: 'Service and repair at your farm',
-                subtitle: 'A verified mechanic comes to you. Prices shown before you book.',
+                title: tr('Service and repair at your farm'),
+                subtitle: tr('A verified mechanic comes to you. Prices shown before you book.'),
                 action: FilledButton(
                   key: const Key('banner-book'),
                   style: brandButtonStyle.merge(FilledButton.styleFrom(
@@ -82,12 +101,12 @@ class HomeScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                   )),
                   onPressed: () => context.push('/book?kind=SERVICING'),
-                  child: const Text('Book now'),
+                  child: Text(tr('Book now')),
                 ),
               ),
               const _ForYourTractor(),
               const SizedBox(height: TcSpace.xl),
-              Text('Our services', style: t.titleMedium),
+              Text(tr('Our services'), style: t.titleMedium),
               const SizedBox(height: TcSpace.md),
               GridView.count(
                 crossAxisCount: 2,
@@ -105,10 +124,10 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: TcSpace.xl),
               Row(
                 children: [
-                  Expanded(child: Text('Your tractors', style: t.titleMedium)),
+                  Expanded(child: Text(tr('Your tractors'), style: t.titleMedium)),
                   TextButton(
                     onPressed: () => context.go('/tractors'),
-                    child: const Text('See all'),
+                    child: Text(tr('See all')),
                   ),
                 ],
               ),
@@ -129,7 +148,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
               ),
               const SizedBox(height: TcSpace.xl),
-              Text('Your active bookings', style: t.titleMedium),
+              Text(tr('Your active bookings'), style: t.titleMedium),
               const SizedBox(height: TcSpace.md),
               active.when(
                 loading: () => const SkeletonList(count: 2),
@@ -138,11 +157,11 @@ class HomeScreen extends ConsumerWidget {
                   onRetry: () => ref.invalidate(bookingsProvider('active')),
                 ),
                 data: (list) => list.isEmpty
-                    ? const EmptyView(
+                    ? EmptyView(
                         icon: Icons.event_available_outlined,
-                        title: 'No active bookings',
+                        title: tr('No active bookings'),
                         message:
-                            'When you book a service, you can follow it here.',
+                            tr('When you book a service, you can follow it here.'),
                       )
                     : Column(
                         children: [
@@ -298,6 +317,76 @@ class _TractorChip extends StatelessWidget {
   }
 }
 
+/// The "Update tractor hours" button on Home, with the last reading of the tractor (or of the one updated longest ago).
+class _UpdateHoursCard extends StatelessWidget {
+  const _UpdateHoursCard({required this.tractors});
+  final List<Tractor> tractors;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    String sub;
+    if (tractors.length == 1) {
+      final x = tractors.first;
+      sub = x.hours == null
+          ? tr('No reading saved yet')
+          : tr('Last: {1} · {2}', {
+              '1': '${numText(x.hours)} h',
+              '2': x.engineHoursUpdatedAt == null ? tr('date not known') : dayText(x.engineHoursUpdatedAt!.toLocal()),
+            });
+    } else {
+      final missing = tractors.where((x) => x.hours == null).length;
+      sub = missing > 0
+          ? tr('{1} of your tractors have no reading yet', {'1': missing})
+          : tr('{1} tractors', {'1': tractors.length});
+    }
+    return Card(
+      key: const Key('home-update-hours'),
+      color: TcColors.primarySubtle,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TcRadius.lg),
+        side: BorderSide(color: TcColors.primary.withValues(alpha: 0.25)),
+      ),
+      child: InkWell(
+        onTap: () => context.push(
+          tractors.length == 1 ? '/hours?tractor=${tractors.first.id}' : '/hours',
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(TcSpace.md),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: TcColors.primary,
+                  borderRadius: BorderRadius.circular(TcRadius.md),
+                ),
+                child: const Icon(Icons.speed, color: Colors.white, size: 24),
+              ),
+              const SizedBox(width: TcSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('Update Tractor Hours'),
+                      style: t.titleMedium?.copyWith(color: TcColors.primary),
+                    ),
+                    Text(sub, style: t.bodySmall),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: TcColors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AddTractorCard extends StatelessWidget {
   const _AddTractorCard({required this.onTap});
   final VoidCallback onTap;
@@ -309,8 +398,8 @@ class _AddTractorCard extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: const Icon(Icons.add_circle_outline, color: TcColors.primary),
-        title: const Text('Add your tractor'),
-        subtitle: const Text('Save it once and book faster next time.'),
+        title: Text(tr('Add your tractor')),
+        subtitle: Text(tr('Save it once and book faster next time.')),
         trailing: const Icon(Icons.chevron_right),
       ),
     );
@@ -332,8 +421,8 @@ class _ForYourTractor extends ConsumerWidget {
       padding: const EdgeInsets.only(top: TcSpace.xl),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text('For your tractor', key: const Key('home-recommendations'), style: t.titleMedium)),
-          TextButton(onPressed: () => context.push('/notifications'), child: const Text('See all')),
+          Expanded(child: Text(tr('For your tractor'), key: const Key('home-recommendations'), style: t.titleMedium)),
+          TextButton(onPressed: () => context.push('/notifications'), child: Text(tr('See all'))),
         ]),
         for (final n in items)
           Padding(

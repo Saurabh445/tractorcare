@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react';
 
 /**
- * Line icons for the dashboard (24 x 24, 1.8 stroke, currentColor), drawn for TractorCare in the consistent line style
+ * Line icons for the dashboard (24 x 24, 1.8 stroke, currentColor), drawn for TractorMitra in the consistent line style
  * the design reference asks for. Decorative by default: give `aria-label` and `role="img"` where an icon carries meaning.
  */
 const paths = {
@@ -30,7 +30,14 @@ const paths = {
   drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11',
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
   image: 'M4 5h16v14H4zM4 15l4-4 5 5M14 13l2-2 4 4M15 9h.01',
+  chat: 'M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5',
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+  x: 'M18 6 6 18M6 6l12 12',
+  inbox: 'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',
+  chevronDown: 'm6 9 6 6 6-6',
+  gauge: 'M12 21a9 9 0 1 1 9-9M12 12l4-4M7 16h.01M5 12h.01M7 8h.01M12 6h.01M17 16h.01',
+  download: 'M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8z',
 } as const;
 
 export type IconName = keyof typeof paths;
@@ -43,7 +50,7 @@ export function Icon({ name, size = 20, ...rest }: { name: IconName; size?: numb
   );
 }
 
-/** The TractorCare mark: a tractor in a rounded tile. */
+/** The TractorMitra mark: a tractor in a rounded tile. */
 export function BrandMark({ name, sub, onDark = false }: { name: string; sub?: string; onDark?: boolean }) {
   return (
     <div className="flex items-center gap-3">

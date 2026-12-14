@@ -38,6 +38,22 @@ export class SocialSignInAvailabilityDto {
   @ApiPropertyOptional({ description: 'Apple Services ID (Sign in with Apple on Android)' }) appleServiceId?: string;
 }
 
+export class SupportContactsDto {
+  @ApiPropertyOptional({ nullable: true }) phone!: string | null;
+  @ApiPropertyOptional({ nullable: true }) whatsapp!: string | null;
+  @ApiPropertyOptional({ nullable: true }) email!: string | null;
+  @ApiPropertyOptional({ nullable: true }) hours!: string | null;
+}
+
+export class LegalInfoDto {
+  @ApiPropertyOptional({ nullable: true }) companyName!: string | null;
+  @ApiPropertyOptional({ nullable: true }) companyAddress!: string | null;
+  @ApiPropertyOptional({ nullable: true }) termsVersion!: string | null;
+  @ApiPropertyOptional({ nullable: true }) privacyVersion!: string | null;
+  @ApiPropertyOptional({ nullable: true }) termsUrl!: string | null;
+  @ApiPropertyOptional({ nullable: true }) privacyUrl!: string | null;
+}
+
 export class PublicConfigDto {
   @ApiProperty({ description: 'Product name to show in the app' }) brandName!: string;
   @ApiProperty({ enum: ['dev', 'sms'] }) authMode!: string;
@@ -45,4 +61,6 @@ export class PublicConfigDto {
   @ApiProperty({ enum: ['simulated', 'disabled'], description: 'simulated: online payment is a simulation, no real money' }) paymentsMode!: string;
   @ApiPropertyOptional() devNotice?: string;
   @ApiProperty({ type: SocialSignInAvailabilityDto }) socialSignIn!: SocialSignInAvailabilityDto;
+  @ApiProperty({ type: SupportContactsDto, description: 'Support contacts for Help & Support; null where not set up' }) support!: SupportContactsDto;
+  @ApiProperty({ type: LegalInfoDto, description: 'Company details and legal documents for About' }) legal!: LegalInfoDto;
 }

@@ -30,7 +30,7 @@ function EditLine({ c, onClose }: { c: CapacityRow; onClose: () => void }) {
           <Field label="to">{(id) => <Input id={id} inputMode="numeric" value={imax} onChange={(e) => setImax(e.target.value.replace(/\D/g, ''))} />}</Field>
         </div>
         {run.isError && <Notice tone="danger">{run.error.message}</Notice>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button type="submit" disabled={run.isPending}>{run.isPending ? 'Saving…' : 'Save'}</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button type="submit" loading={run.isPending}>{run.isPending ? 'Saving…' : 'Save'}</Button></div>
       </form>
     </Modal>
   );
@@ -48,7 +48,7 @@ function Models({ groupId, canWrite }: { groupId: string; canWrite: boolean }) {
       <div className="mb-1 flex items-center justify-between"><h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Models this applies to</h4>{canWrite && <Button small variant="ghost" onClick={() => setAdding(true)}>Add a model</Button>}</div>
       <ul className="divide-y divide-border text-sm">
         {q.data.fitments.map((f) => (
-          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5"><span><TierBadge tier={f.tier} /> {f.model ? `${f.model.brand} ${f.model.name}` : f.token}{f.isManual && <> <Badge tone="info">Added by an admin</Badge></>}</span>{canWrite && <Button small variant="ghost" disabled={del.isPending} onClick={() => confirm('Remove this model?') && del.mutate(f.id)}>Remove</Button>}</li>
+          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5"><span><TierBadge tier={f.tier} /> {f.model ? `${f.model.brand} ${f.model.name}` : f.token}{f.isManual && <> <Badge tone="info">Added by an admin</Badge></>}</span>{canWrite && <Button small variant="ghost" loading={del.isPending} onClick={() => confirm('Remove this model?') && del.mutate(f.id)}>Remove</Button>}</li>
         ))}
       </ul>
       {(del.isError || add.isError) && <Notice tone="danger">{(del.error ?? add.error)?.message}</Notice>}

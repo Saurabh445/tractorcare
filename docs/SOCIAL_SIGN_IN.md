@@ -9,7 +9,7 @@ Nothing else is needed in the apps: they read what is set up from `GET /public/c
 1. The app opens Google's or Apple's own sign-in sheet and gets a signed **ID token**.
 2. `POST /auth/social` checks the token's signature against Google's / Apple's published keys, its issuer, expiry and
    that it was issued for one of our client IDs. The app's word is never trusted.
-3. A Google/Apple account already linked to a TractorCare account signs straight in.
+3. A Google/Apple account already linked to a TractorMitra account signs straight in.
 4. A new one gets `PHONE_REQUIRED`: the person confirms their mobile number once with the usual code (a new person also
    enters their name, filled in from Google/Apple). The account is linked then (`social_identities` table).
 

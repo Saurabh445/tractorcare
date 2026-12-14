@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../device.dart';
@@ -19,10 +20,10 @@ class SpecSheetView extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (!s.isVerified)
-        const Banner2('Not verified. These figures have not been checked against the maker\'s documents. Confirm on the tractor before you order parts.', tone: Tone.warning, icon: Icons.warning_amber_rounded)
+        Banner2(tr("Not verified. These figures have not been checked against the maker's documents. Confirm on the tractor before you order parts."), tone: Tone.warning, icon: Icons.warning_amber_rounded)
       else
         Banner2(
-          s.sourceUrl != null ? 'Verified: read from the maker\'s own page (link below).' : 'Marked verified, but no source link was recorded.',
+          s.sourceUrl != null ? tr("Verified: read from the maker's own page (link below).") : tr('Marked verified, but no source link was recorded.'),
           tone: s.sourceUrl != null ? Tone.success : Tone.warning,
           icon: Icons.verified_outlined,
         ),
@@ -35,7 +36,7 @@ class SpecSheetView extends StatelessWidget {
           ),
         ),
       if (s.notes != null && s.notes!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: TcSpace.md), child: Text(s.notes!, style: t.bodySmall)),
-      if (s.source != null && s.source!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Source: ${s.source}', style: t.bodySmall)),
+      if (s.source != null && s.source!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Source: {source}', {'source': s.source}), style: t.bodySmall)),
       if (s.sourceUrl != null)
         Align(
           alignment: Alignment.centerLeft,
@@ -43,7 +44,7 @@ class SpecSheetView extends StatelessWidget {
             key: const Key('spec-source-link'),
             onPressed: () => runAction(context, () => openLink(s.sourceUrl!)),
             icon: const Icon(Icons.open_in_new, size: 18),
-            label: const Text('Open the source page'),
+            label: Text(tr('Open the source page')),
           ),
         ),
     ]);
@@ -58,7 +59,7 @@ class CompatiblePartsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    if (parts.isEmpty) return Text('No compatible parts are recorded for this tractor yet.', style: t.bodySmall);
+    if (parts.isEmpty) return Text(tr('No compatible parts are recorded for this tractor yet.'), style: t.bodySmall);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final p in parts)
         Padding(

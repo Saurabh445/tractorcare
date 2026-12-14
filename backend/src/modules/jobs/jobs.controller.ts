@@ -4,7 +4,7 @@ import { UserRole } from '../../generated/prisma/client.js';
 import { CurrentAuth, Meta, RequirePermissions, Roles } from '../auth/auth.decorators.js';
 import type { AuthContext, RequestMeta } from '../auth/auth.types.js';
 import { BookingListQueryDto } from '../bookings/dto/bookings.dto.js';
-import { AddPartDto, ArrivedDto, CompleteJobDto, ConfirmVisitDto, DecideEstimateDto, InspectionDto, OverrideCompleteDto, ProgressNoteDto, RejectJobDto, SubmitEstimateDto, WorkDoneDto } from './dto/jobs.dto.js';
+import { AddPartDto, ArrivedDto, CompleteJobDto, ConfirmVisitDto, DecideEstimateDto, InspectionDto, LiveLocationDto, OverrideCompleteDto, ProgressNoteDto, RejectJobDto, SubmitEstimateDto, WorkDoneDto } from './dto/jobs.dto.js';
 import { BookingPhotosService } from './booking-photos.service.js';
 import { EstimatesService } from './estimates.service.js';
 import { JobsService } from './jobs.service.js';
@@ -51,6 +51,13 @@ export class MechanicJobsController {
   @ApiOperation({ summary: 'I am on my way' })
   enRoute(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Meta() meta: RequestMeta) {
     return this.jobs.enRoute(auth, id, meta);
+  }
+
+  @Put(':id/location')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Where I am now, while on the way (latest point only; the customer sees it on a map). 409 LOCATION_NOT_NEEDED at any other stage.' })
+  location(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: LiveLocationDto) {
+    return this.jobs.liveLocation(auth, id, dto);
   }
 
   @Post(':id/arrived')

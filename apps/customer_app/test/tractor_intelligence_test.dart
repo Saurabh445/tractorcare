@@ -23,7 +23,7 @@ Map<String, Object?> _brand({bool oneDrive = false}) => {
 
 FakeBackend _backend(Map<String, FakeHandler> extra, {List<Object?> tractors = const []}) => FakeBackend({
   'GET auth/me': (_) => _user,
-  'GET public/config': (_) => {'brandName': 'TractorCare', 'devMode': false, 'paymentsMode': 'simulated'},
+  'GET public/config': (_) => {'brandName': 'TractorMitra', 'devMode': false, 'paymentsMode': 'simulated'},
   'GET customer/tractors': (_) => tractors,
   'GET bookings': (_) => {'items': [], 'nextCursor': null},
   'GET catalogue/tractor-brands': (_) => [_brand()],
@@ -189,7 +189,7 @@ void main() {
     });
 
     testWidgets('maintenance: reminder with its source, history, and updating the hours sends them to the server', (tester) async {
-      final backend = await openProfile(tester, extra: {'PUT customer/tractors/t1/hours': (_) => {'hours': 1300}});
+      final backend = await openProfile(tester, extra: {'PUT customer/tractors/t1/hours': (_) => {'hours': 1300.5, 'duplicate': false, 'flagged': false}});
       await tester.tap(find.byKey(const Key('intel-tab-maintenance')));
       await tester.pumpAndSettle();
       expect(find.text('Due now'), findsOneWidget);
@@ -198,18 +198,127 @@ void main() {
       expect(find.text('Engine oil changed (15W-40, 7.5 L)'), findsOneWidget);
       expect(find.textContaining('General inspection: no interval has been set yet'), findsOneWidget);
 
+      // The button opens "Update tractor hours" for this tractor, which checks the figure before sending it.
       await tester.tap(find.byKey(const Key('intel-update-hours-2')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('hours-input')), '1200');
-      await tester.tap(find.byKey(const Key('hours-save')));
+      expect(find.text('Update tractor hours'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('hours-field')), '1200');
+      await tester.tap(find.byKey(const Key('hours-submit')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('lower than the 1280 hours'), findsOneWidget, reason: 'hours cannot go down');
+      expect(find.textContaining('The meter cannot go down'), findsOneWidget, reason: 'hours cannot go down');
       expect(backend.calls.where((c) => c.startsWith('PUT ')), isEmpty);
 
-      await tester.enterText(find.byKey(const Key('hours-input')), '1300.5');
-      await tester.tap(find.byKey(const Key('hours-save')));
+      await tester.enterText(find.byKey(const Key('hours-field')), '1300.5');
+      await tester.tap(find.byKey(const Key('hours-submit')));
       await tester.pumpAndSettle();
       expect((backend.lastBody['PUT customer/tractors/t1/hours'] as Map)['hours'], 1300.5);
+    });
+  });
+
+  group('Update tractor hours from Home', () {
+    const t1 = {'id': 't1', 'displayName': 'Mahindra 575 DI XP Plus', 'registrationNumber': 'RJ14AB1234', 'engineHours': '1280', 'engineHoursUpdatedAt': '2026-11-01T06:00:00.000Z'};
+    const t2 = {'id': 't2', 'displayName': 'Swaraj 744 FE', 'engineHours': '0', 'engineHoursUpdatedAt': null};
+    Map<String, Object?> reading(double h, {double? prev, bool flagged = false}) => {
+      'reading': {'id': 'r9', 'hours': h, 'previousHours': prev, 'deltaHours': prev == null ? null : h - prev, 'at': '2026-12-13T06:00:00.000Z', 'source': 'CUSTOMER', 'origin': 'UPDATE', 'status': 'ACTIVE', 'verification': 'UNVERIFIED', 'flagReason': flagged ? 'big rise' : null},
+      'duplicate': false,
+      'flagged': flagged,
+      'hours': h,
+    };
+
+    testWidgets('the button is on Home; choose a tractor, see its last reading, save a new one', (tester) async {
+      final backend = _backend({'PUT customer/tractors/t2/hours': (_) => reading(350)}, tractors: [t1, t2]);
+      await _open(tester, backend);
+      expect(find.byKey(const Key('home-update-hours')), findsOneWidget);
+      expect(find.text('1 of your tractors have no reading yet'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('home-update-hours')));
+      await tester.pumpAndSettle();
+      expect(find.text('1. Choose the tractor'), findsOneWidget);
+      expect(find.textContaining('Last: 1,280 h'), findsOneWidget);
+      expect(find.byKey(const Key('hours-field')), findsNothing, reason: 'nothing to enter before a tractor is chosen');
+      await tester.tap(find.byKey(const Key('hours-tractor-t2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Current Engine Hours (Hours)'), findsOneWidget);
+      expect(find.textContaining('not how long you have owned'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('hours-field')), '12.34');
+      await tester.tap(find.byKey(const Key('hours-submit')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('like 1250 or 1250.5'), findsOneWidget, reason: 'one decimal place at most');
+      expect(backend.calls.where((c) => c.startsWith('PUT ')), isEmpty);
+
+      await tester.enterText(find.byKey(const Key('hours-field')), '350');
+      await tester.tap(find.byKey(const Key('hours-submit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hours-saved')), findsOneWidget);
+      final body = backend.lastBody['PUT customer/tractors/t2/hours'] as Map;
+      expect(body['hours'], 350);
+      expect(body['clientRef'], matches(RegExp(r'^[0-9a-f]{16}$')), reason: 'one id per submission stops double saves');
+      expect(body.containsKey('confirm'), isFalse);
+    });
+
+    testWidgets('an unusual rise is confirmed in a dialog and sent again with the same id', (tester) async {
+      var asked = 0;
+      final backend = _backend({
+        'PUT customer/tractors/t1/hours': (r) {
+          if ((r.data as Map)['confirm'] != true) {
+            asked++;
+            return const FakeError(422, 'HOURS_CONFIRM_REQUIRED', 'Check the meter', context: {'warning': 'A rise of 3,720 h in 42 days.'});
+          }
+          return reading(5000, prev: 1280, flagged: true);
+        },
+      }, tractors: [t1]);
+      await _open(tester, backend);
+      await tester.tap(find.byKey(const Key('home-update-hours')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mahindra 575 DI XP Plus'), findsOneWidget, reason: 'the only tractor is chosen for them');
+      await tester.enterText(find.byKey(const Key('hours-field')), '5000');
+      await tester.tap(find.byKey(const Key('hours-submit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hours-confirm-dialog')), findsOneWidget);
+      expect(find.text('A rise of 3,720 h in 42 days.'), findsOneWidget);
+      final first = (backend.lastBody['PUT customer/tractors/t1/hours'] as Map)['clientRef'];
+      await tester.tap(find.byKey(const Key('hours-confirm-yes')));
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+      final second = backend.lastBody['PUT customer/tractors/t1/hours'] as Map;
+      expect(second['confirm'], true);
+      expect(second['clientRef'], first);
+      expect(find.text('Our team may call you to check this reading.'), findsOneWidget);
+      expect(find.textContaining('+3,720 h'), findsOneWidget);
+    });
+
+    testWidgets('history marks corrected readings and lets the owner correct the latest one', (tester) async {
+      final backend = _backend({
+        'GET customer/tractors/t1/hours': (_) => {
+          'current': {'hours': 1280, 'updatedAt': '2026-11-01T06:00:00.000Z'},
+          'correctableReadingId': 'r2',
+          'items': [
+            {'id': 'r2', 'hours': 1280, 'previousHours': 1000, 'deltaHours': 280, 'at': '2026-11-01T06:00:00.000Z', 'source': 'CUSTOMER', 'origin': 'UPDATE', 'status': 'ACTIVE', 'verification': 'UNVERIFIED'},
+            {'id': 'r1', 'hours': 10000, 'at': '2026-10-01T06:00:00.000Z', 'source': 'CUSTOMER', 'origin': 'UPDATE', 'status': 'CORRECTED', 'verification': 'UNVERIFIED'},
+            {'id': 'r0', 'hours': 1000, 'at': '2026-09-01T06:00:00.000Z', 'source': 'MECHANIC', 'origin': 'SERVICE', 'status': 'ACTIVE', 'verification': 'VERIFIED'},
+          ],
+        },
+        'POST customer/tractors/t1/hours/r2/correct': (_) => {'correction': {}},
+      }, tractors: [t1]);
+      await _open(tester, backend);
+      await tester.tap(find.byKey(const Key('home-update-hours')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hours-history')));
+      await tester.pumpAndSettle();
+      expect(find.text('Corrected'), findsOneWidget);
+      expect(find.text('Checked'), findsOneWidget, reason: 'read off the meter by a mechanic');
+      expect(find.byKey(const Key('reading-correct')), findsOneWidget, reason: 'only the latest, owner-entered reading');
+      await tester.tap(find.byKey(const Key('reading-correct')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('correct-hours')), '900');
+      await tester.enterText(find.byKey(const Key('correct-reason')), 'typo');
+      await tester.tap(find.byKey(const Key('correct-save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('cannot be lower than the reading before'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('correct-hours')), '1028');
+      await tester.tap(find.byKey(const Key('correct-save')));
+      await tester.pumpAndSettle();
+      expect(backend.lastBody['POST customer/tractors/t1/hours/r2/correct'], {'hours': 1028, 'reason': 'typo'});
     });
   });
 }

@@ -367,6 +367,7 @@ export class AuthService {
         role: true,
         phone: true,
         email: true,
+        preferredLanguage: true,
         customer: { select: { fullName: true } },
         mechanic: { select: { fullName: true, approvalStatus: true } },
       },
@@ -380,6 +381,7 @@ export class AuthService {
       email: user.email,
       fullName: user.customer?.fullName ?? user.mechanic?.fullName ?? null,
       mechanicApprovalStatus: user.mechanic?.approvalStatus ?? null,
+      preferredLanguage: user.preferredLanguage,
       permissions: [...permissions].sort(),
     };
   }

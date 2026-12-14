@@ -28,7 +28,7 @@ function EditSeries({ s, onClose }: { s: SeriesRow; onClose: () => void }) {
         <Field label="Segment">{(id) => <Input id={id} value={segment} onChange={(e) => setSegment(e.target.value)} />}</Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Show customers this series</label>
         {run.isError && <Notice tone="danger">{run.error.message}</Notice>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button type="submit" disabled={run.isPending}>{run.isPending ? 'Saving…' : 'Save'}</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button type="submit" loading={run.isPending}>{run.isPending ? 'Saving…' : 'Save'}</Button></div>
       </form>
     </Modal>
   );

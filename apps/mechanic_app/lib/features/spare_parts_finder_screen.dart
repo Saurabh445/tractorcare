@@ -110,7 +110,7 @@ class _SparePartsFinderScreenState
     final t = Theme.of(context).textTheme;
     final canAdd = widget.pick || widget.onAdd != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Find spare parts')),
+      appBar: AppBar(title: Text(tr('Find spare parts'))),
       body: ListView(
         key: const Key('finder-list'),
         padding: const EdgeInsets.all(TcSpace.lg),
@@ -121,11 +121,11 @@ class _SparePartsFinderScreenState
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _load(),
             decoration: InputDecoration(
-              labelText: 'Part number, brand or model',
-              hintText: 'OF5025SP, Elofic, 575 DI',
+              labelText: tr('Part number, brand or model'),
+              hintText: tr('OF5025SP, Elofic, 575 DI'),
               suffixIcon: IconButton(
                 key: const Key('finder-search'),
-                tooltip: 'Search',
+                tooltip: tr('Search'),
                 onPressed: _load,
                 icon: const Icon(Icons.search),
               ),
@@ -139,7 +139,7 @@ class _SparePartsFinderScreenState
               for (final (code, label) in _categories)
                 ChoiceChip(
                   key: Key('finder-cat-${code ?? 'ALL'}'),
-                  label: Text(label),
+                  label: Text(tr(label)),
                   selected: _category == code,
                   onSelected: (_) {
                     setState(() => _category = code);
@@ -153,7 +153,7 @@ class _SparePartsFinderScreenState
               key: const Key('finder-only-model'),
               contentPadding: EdgeInsets.zero,
               title: Text(
-                'Only parts listed for ${widget.modelLabel ?? 'this tractor'}',
+                tr('Only parts listed for {1}', {'1': widget.modelLabel ?? tr('this tractor')}),
               ),
               value: _onlyThisTractor,
               onChanged: (v) {
@@ -162,8 +162,8 @@ class _SparePartsFinderScreenState
               },
             ),
           const SizedBox(height: TcSpace.sm),
-          const Banner2(
-            'Part numbers come from the supplied lists. Never assume a part fits: check the number on the old part. Prices are approximate, not a quotation.',
+          Banner2(
+            tr('Part numbers come from the supplied lists. Never assume a part fits: check the number on the old part. Prices are approximate, not a quotation.'),
             tone: Tone.warning,
             icon: Icons.warning_amber_rounded,
           ),
@@ -183,11 +183,11 @@ class _SparePartsFinderScreenState
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_searched && _items.isEmpty && _error == null)
-            const EmptyView(
+            EmptyView(
               icon: Icons.search_off,
-              title: 'No parts found',
+              title: tr('No parts found'),
               message:
-                  'Try fewer words, a part number, or turn off "Only parts listed for this tractor".',
+                  tr('Try fewer words, a part number, or turn off "Only parts listed for this tractor".'),
             )
           else ...[
             if (_items.isNotEmpty)
@@ -207,7 +207,7 @@ class _SparePartsFinderScreenState
               OutlinedButton(
                 key: const Key('finder-more'),
                 onPressed: _loading ? null : () => _load(more: true),
-                child: Text(_loading ? 'Loading…' : 'Show more'),
+                child: Text(_loading ? tr('Loading…') : tr('Show more')),
               ),
           ],
           const SizedBox(height: TcSpace.xl),

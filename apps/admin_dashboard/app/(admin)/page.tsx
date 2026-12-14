@@ -170,7 +170,7 @@ export default function OverviewPage() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon="calendar" label="Open bookings" value={o.bookings.open} hint={`${o.bookings.total} in total`} href="/bookings" />
-        <Stat icon="wrench" label="Mechanics on duty" value={`${o.people.mechanicsAvailable} / ${o.people.mechanicsApproved}`} hint={`${o.people.mechanicsPending} awaiting approval`} href="/mechanics" />
+        <Stat icon="wrench" label="Mechanics on duty" value={`${o.people.mechanicsAvailable} / ${o.people.mechanicsApproved}`} hint={`${o.people.mechanicsPending} awaiting approval`} href="/mechanics?duty=true" />
         <Stat icon="users" label="Customers" value={o.people.customers} href="/customers" />
         <Stat icon="invoice" label="Invoiced" value={rupees(o.money.invoicedTotal)} hint={`${o.money.invoiceCount} invoices`} href="/invoices" />
         <Stat icon="rupee" label="Platform commission" value={rupees(o.money.commissionEarned)} hint="Earned on completed jobs" />

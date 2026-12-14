@@ -135,7 +135,7 @@ describe('migration inventory', () => {
     expect(await one(`select count(*) n from pg_trigger where not tgisinternal`)).toBe(20);
     expect(
       await one(`select count(*) n from pg_constraint c join pg_namespace s on s.oid = c.connamespace where s.nspname = 'public' and c.contype = 'c'`),
-    ).toBe(79); // +16 for Tractor Intelligence (verified-needs-note x3, tier x2, numbers/range/shape x9, enum-like x2); +2: device_tokens_platform_check and device_tokens_token_length_check (earlier +2: tractor_specs_source_url_shape and tractor_specs_verified_needs_source)
+    ).toBe(82); // +1 on 2026-12-14: reviews_tags_check. 78 before 2026-12-13 (the old figure 79 was one too many) +3: tractor_hour_readings hours / correction / void checks; +16 for Tractor Intelligence (verified-needs-note x3, tier x2, numbers/range/shape x9, enum-like x2); +2: device_tokens_platform_check and device_tokens_token_length_check (earlier +2: tractor_specs_source_url_shape and tractor_specs_verified_needs_source)
     expect(
       await one(`select count(*) n from pg_constraint c join pg_namespace s on s.oid = c.connamespace where s.nspname = 'public' and c.contype = 'x'`),
     ).toBe(1);
@@ -144,7 +144,7 @@ describe('migration inventory', () => {
         `select count(*) n from pg_index i join pg_class t on t.oid = i.indrelid join pg_namespace s on s.oid = t.relnamespace
          where s.nspname = 'public' and i.indisunique and i.indpred is not null`,
       ),
-    ).toBe(9);
+    ).toBe(10); // +1: saved_addresses_one_selected_key
     expect(await one(`select count(*) n from pg_indexes where schemaname = 'public' and indexdef like '%gin_trgm_ops%'`)).toBe(4);
   });
 
@@ -237,6 +237,20 @@ describe('tractor catalogue rules', () => {
 // uniqueness that only applies to live rows
 // ---------------------------------------------------------------------------------------------------------------
 describe('partial unique indexes', () => {
+  it('a person has at most one selected saved place, and any number of others', async () => {
+    const c = await customer();
+    const place = (selected: boolean) => ({ user_id: c.userId, label: 'HOME', address_line: 'Ward 4', lat: 27.6, lng: 75.1, is_selected: selected });
+    await insert('saved_addresses', place(true));
+    await insert('saved_addresses', place(false));
+    await insert('saved_addresses', place(false));
+    const err = await insertRejected('saved_addresses', place(true));
+    expect(err.code).toBe(UNIQUE);
+    expect(err.constraint).toBe('saved_addresses_one_selected_key');
+    // Someone else's selection is independent.
+    const other = await customer();
+    await insert('saved_addresses', { ...place(true), user_id: other.userId });
+  });
+
   it('a phone number can belong to only one live user, but a deleted user releases it', async () => {
     const first = await user('CUSTOMER', { phone: '+919999900001' });
     const err = await insertRejected('users', { role: 'CUSTOMER', phone: '+919999900001' });

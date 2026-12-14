@@ -36,12 +36,12 @@ function Bookings() {
       <PageHeader title="Bookings" subtitle="Every request from customers. New requests wait here until you choose a mechanic for them." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div role="group" aria-label="View" className="flex gap-2">
-          <Button small variant={view === 'queue' ? 'primary' : 'secondary'} aria-pressed={view === 'queue'} onClick={() => setView('queue')}>Needs a mechanic</Button>
-          <Button small variant={view === 'all' ? 'primary' : 'secondary'} aria-pressed={view === 'all'} onClick={() => setView('all')}>All bookings</Button>
+          <Button variant={view === 'queue' ? 'primary' : 'secondary'} aria-pressed={view === 'queue'} onClick={() => setView('queue')}>Needs a mechanic</Button>
+          <Button variant={view === 'all' ? 'primary' : 'secondary'} aria-pressed={view === 'all'} onClick={() => setView('all')}>All bookings</Button>
         </div>
-        {view === 'all' && <div className="w-48"><Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option>{BOOKING_STATUSES.map((s) => <option key={s} value={s}>{bookingStatusLabel(s)}</option>)}</Select></div>}
-        <div className="w-56"><Select aria-label="Type of request" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All types of request</option>{REQUEST_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></div>
-        <div className="w-64"><Input aria-label="Search by booking number" placeholder="Booking number, e.g. BK-2026-0000" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        {view === 'all' && <div className="w-full sm:w-48"><Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option>{BOOKING_STATUSES.map((s) => <option key={s} value={s}>{bookingStatusLabel(s)}</option>)}</Select></div>}
+        <div className="w-full sm:w-56"><Select aria-label="Type of request" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All types of request</option>{REQUEST_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></div>
+        <div className="w-full sm:w-64"><Input aria-label="Search by booking number" placeholder="Booking number, e.g. BK-2026-0000" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       </div>
       {list.isPending ? <Spinner /> : list.isError ? <ErrorBox error={list.error} retry={() => list.refetch()} /> : (
         <>

@@ -117,7 +117,7 @@ export function VerifyControls({ kind, id, status, title, invalidate, canWrite }
   return (
     <>
       {status === 'VERIFIED' ? (
-        <Button small variant="secondary" disabled={back.isPending} onClick={() => back.mutate(undefined)}>Back to review</Button>
+        <Button small variant="secondary" loading={back.isPending} onClick={() => back.mutate(undefined)}>Back to review</Button>
       ) : (
         <Button small variant="secondary" onClick={() => setOpen(true)}>Verify…</Button>
       )}

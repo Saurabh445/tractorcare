@@ -1,3 +1,4 @@
+import 'i18n/i18n.dart';
 import 'package:intl/intl.dart';
 
 /// "1234.5" -> "₹1,234.50". Takes the server's decimal string; only formats it, never calculates with it.
@@ -19,12 +20,12 @@ String timeAgo(DateTime? at, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final local = at.toLocal(); // the server sends UTC; "yesterday" is the person's own calendar day
   final diff = current.difference(local);
-  if (diff.isNegative || diff.inSeconds < 45) return 'just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes < 1 ? 1 : diff.inMinutes} min ago';
+  if (diff.isNegative || diff.inSeconds < 45) return tr('just now');
+  if (diff.inMinutes < 60) return tr('{n} min ago', {'n': diff.inMinutes < 1 ? 1 : diff.inMinutes});
   final today = DateTime(current.year, current.month, current.day);
   final day = DateTime(local.year, local.month, local.day);
-  if (day == today) return '${diff.inHours} h ago';
-  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday, ${timeText(local)}';
+  if (day == today) return tr('{n} h ago', {'n': diff.inHours});
+  if (day == today.subtract(const Duration(days: 1))) return tr('Yesterday, {time}', {'time': timeText(local)});
   return dayTimeText(local);
 }
 
@@ -63,7 +64,7 @@ String toE164(String input, String defaultCountryCode) {
 String? mobileNumberProblem(String input, String defaultCountryCode) {
   final india = defaultCountryCode == '+91';
   final typedDigits = input.replaceAll(RegExp(r'\D'), '');
-  if (typedDigits.isEmpty) return india ? 'Enter your 10-digit mobile number.' : 'Enter your mobile number.';
+  if (typedDigits.isEmpty) return india ? tr('Enter your 10-digit mobile number.') : tr('Enter your mobile number.');
 
   final e164 = toE164(input, defaultCountryCode);
   // The specific Indian rules come first: a number that is too short is better told "it has 5 digits" than "it looks wrong".

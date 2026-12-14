@@ -1,6 +1,6 @@
 # Developer setup
 
-How to run the TractorCare backend and database on a Windows machine. Everything here has been run and verified. To run
+How to run the TractorMitra backend and database on a Windows machine. Everything here has been run and verified. To run
 the admin dashboard and the two Flutter apps as well, see `docs/APPS_AND_INTEGRATION.md`.
 
 Extra tools for the interfaces: Flutter 3.50 (this machine: `D:devlutterin` on PATH), Android Studio's SDK on `D:`

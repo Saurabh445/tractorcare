@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,11 +33,12 @@ String _contentTypeOf(String name, String? mime) {
 Future<PickedPhoto?> pickPhoto(BuildContext context) async {
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
+    useRootNavigator: true,
     showDragHandle: true,
     builder: (c) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(key: const Key('photo-camera'), leading: const Icon(Icons.photo_camera_outlined), title: const Text('Take a photo'), onTap: () => Navigator.pop(c, ImageSource.camera)),
-        ListTile(key: const Key('photo-gallery'), leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(c, ImageSource.gallery)),
+        ListTile(key: const Key('photo-camera'), leading: const Icon(Icons.photo_camera_outlined), title: Text(tr('Take a photo')), onTap: () => Navigator.pop(c, ImageSource.camera)),
+        ListTile(key: const Key('photo-gallery'), leading: const Icon(Icons.photo_library_outlined), title: Text(tr('Choose from gallery')), onTap: () => Navigator.pop(c, ImageSource.gallery)),
       ]),
     ),
   );
@@ -46,13 +48,13 @@ Future<PickedPhoto?> pickPhoto(BuildContext context) async {
     if (file == null) return null;
     final bytes = await file.readAsBytes();
     if (bytes.lengthInBytes > 6 * 1024 * 1024) {
-      throw ApiException(code: 'PHOTO_TOO_BIG', message: 'That picture is too large. Choose a smaller one.');
+      throw ApiException(code: 'PHOTO_TOO_BIG', message: tr('That picture is too large. Choose a smaller one.'));
     }
     return PickedPhoto(bytes: bytes, name: file.name, contentType: _contentTypeOf(file.name, file.mimeType));
   } on ApiException {
     rethrow;
   } catch (_) {
-    throw ApiException(code: 'PHOTO', message: 'Could not open the camera or gallery. Check the app has permission in your phone settings.');
+    throw ApiException(code: 'PHOTO', message: tr('Could not open the camera or gallery. Check the app has permission in your phone settings.'));
   }
 }
 
@@ -60,7 +62,7 @@ Future<PickedPhoto?> pickPhoto(BuildContext context) async {
 /// access token rather than handed to an image widget as a bare link.
 final photoBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, path) async {
   final bytes = await ref.watch(apiClientProvider).getBytes(path.startsWith('/') ? path.substring(1) : path);
-  if (bytes.isEmpty) throw ApiException(code: 'EMPTY_PHOTO', message: 'No picture.');
+  if (bytes.isEmpty) throw ApiException(code: 'EMPTY_PHOTO', message: tr('No picture.'));
   return bytes;
 });
 
@@ -96,7 +98,7 @@ class NetworkPhoto extends ConsumerWidget {
 
 /// Opens a picture full screen so the details can be pinched and read.
 Future<void> showPhoto(BuildContext context, String path, {String title = 'Photo'}) {
-  return Navigator.of(context).push(MaterialPageRoute<void>(
+  return Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
     fullscreenDialog: true,
     builder: (c) => Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -104,7 +106,7 @@ Future<void> showPhoto(BuildContext context, String path, {String title = 'Photo
       body: Consumer(builder: (c, ref, _) {
         return ref.watch(photoBytesProvider(path)).when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const Center(child: Text('The picture could not be loaded.', style: TextStyle(color: Colors.white))),
+              error: (_, _) => Center(child: Text(tr('The picture could not be loaded.'), style: TextStyle(color: Colors.white))),
               data: (bytes) => InteractiveViewer(maxScale: 5, child: Center(child: Image.memory(bytes))),
             );
       }),
@@ -131,8 +133,8 @@ const _purposeAdd = {
   'PROGRESS': 'Add a progress photo',
   'AFTER': 'Add an "after" photo',
 };
-String photoPurposeTitle(String purpose) => _purposeTitle[purpose] ?? 'Photos';
-String photoPurposeAddLabel(String purpose) => _purposeAdd[purpose] ?? 'Add a photo';
+String photoPurposeTitle(String purpose) => tr(_purposeTitle[purpose] ?? tr('Photos'));
+String photoPurposeAddLabel(String purpose) => tr(_purposeAdd[purpose] ?? tr('Add a photo'));
 
 /// Picks a picture and sends it to [path] (a booking's photos endpoint). Returns true when one was sent. A person backing
 /// out is not an error; a failure is shown to them and returns false.
@@ -151,7 +153,7 @@ Future<bool> addBookingPhoto(BuildContext context, WidgetRef ref, {required Stri
   return runAction(
     context,
     () => ref.read(apiClientProvider).postBytes(path, picked.bytes, contentType: picked.contentType, fileName: picked.name, query: query),
-    success: 'Photo added.',
+    success: tr('Photo added.'),
   );
 }
 
@@ -174,7 +176,7 @@ class BookingPhotosCard extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     return SectionCard(
       key: const Key('photos-card'),
-      title: 'Photos',
+      title: tr('Photos'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final purpose in photoPurposeOrder)
           if (photos.any((p) => p.purpose == purpose)) ...[
@@ -203,7 +205,7 @@ class BookingPhotosCard extends ConsumerWidget {
             ]),
             const SizedBox(height: TcSpace.lg),
           ],
-        if (photos.isEmpty) Text('No pictures yet.', style: t.bodySmall),
+        if (photos.isEmpty) Text(tr('No pictures yet.'), style: t.bodySmall),
         if (onAdd != null)
           Wrap(spacing: TcSpace.sm, runSpacing: TcSpace.sm, children: [
             for (final purpose in addPurposes)

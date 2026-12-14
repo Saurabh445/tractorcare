@@ -44,12 +44,12 @@ export default function LoginPage() {
     <main className="grid min-h-screen bg-surface lg:grid-cols-[1fr_1.1fr]">
       {/* The form first, on plain white; the photograph beside it on large screens, untouched (no tint or text on it). */}
       <section className="flex flex-col px-6 py-8 sm:px-12">
-        <BrandMark name="TractorCare" sub="Operations centre" />
+        <BrandMark name="TractorMitra" sub="Operations centre" />
         <div className="flex flex-1 items-center">
           <form onSubmit={submit} noValidate className="w-full max-w-[24rem] space-y-5 py-10">
             <div>
               <h1 className="text-[22px] font-semibold tracking-tight text-text">Sign in</h1>
-              <p className="mt-1 text-sm text-text-muted">For the TractorCare operations team.</p>
+              <p className="mt-1 text-sm text-text-muted">For the TractorMitra operations team.</p>
             </div>
             {error && <div role="alert" className="rounded-md border border-danger/20 bg-danger-subtle px-3 py-2 text-sm text-danger">{error}</div>}
             <Field label="Email" hint="The email address of your admin account.">{(id) => <Input id={id} type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />}</Field>

@@ -6,6 +6,7 @@ import { PrismaService, type DbClient } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { FilesService } from '../files/files.service.js';
 import { SettingsService } from '../platform-settings/settings.service.js';
+import { recordReading } from '../tractor-intelligence/hour-readings.js';
 import type { AuthContext, RequestMeta } from '../auth/auth.types.js';
 import type {
   SetAvailabilityDto,
@@ -96,6 +97,7 @@ export class ProfilesService {
       pincode: customer.pincode,
       lat: customer.lat,
       lng: customer.lng,
+      photoUrl: customer.photoFileId ? `/files/${customer.photoFileId}` : null,
     };
   }
 
@@ -214,17 +216,18 @@ export class ProfilesService {
             registrationNumber: this.normaliseRegistration(dto.registrationNumber),
             manufacturingYear: dto.manufacturingYear,
             driveType: dto.driveType,
-            engineHours: dto.engineHours === undefined ? undefined : money(dto.engineHours),
-            engineHoursUpdatedAt: dto.engineHours === undefined ? undefined : new Date(),
             locationLabel: dto.locationLabel,
             lat: dto.lat,
             lng: dto.lng,
           },
           include: tractorInclude,
         });
-        if (dto.engineHours !== undefined) await tx.tractorHourReading.create({ data: { tractorId: row.id, hours: money(dto.engineHours), source: 'CUSTOMER', recordedById: auth.userId } });
-        await this.audit.record(tx, { actor: auth, meta, action: 'tractor.create', entityType: 'tractor', entityId: row.id, after: { registrationNumber: row.registrationNumber } });
-        return row;
+        // The hour-meter reading on the day the tractor was added: the first entry of its reading history.
+        if (dto.engineHours !== undefined) {
+          await recordReading(tx, { tractorId: row.id, hours: dto.engineHours, source: 'CUSTOMER', origin: 'REGISTRATION', userId: auth.userId });
+        }
+        await this.audit.record(tx, { actor: auth, meta, action: 'tractor.create', entityType: 'tractor', entityId: row.id, after: { registrationNumber: row.registrationNumber, engineHours: dto.engineHours ?? null } });
+        return dto.engineHours === undefined ? row : tx.tractor.findUniqueOrThrow({ where: { id: row.id }, include: tractorInclude });
       });
       return tractorView(created, await this.currentYear());
     } catch (error) {
@@ -250,19 +253,18 @@ export class ProfilesService {
             registrationNumber: this.normaliseRegistration(dto.registrationNumber),
             manufacturingYear: dto.manufacturingYear,
             driveType: dto.driveType,
-            engineHours: dto.engineHours === undefined ? undefined : money(dto.engineHours),
-            ...(dto.engineHours !== undefined && !money(dto.engineHours).eq(current.engineHours) ? { engineHoursUpdatedAt: new Date() } : {}),
             locationLabel: dto.locationLabel,
             lat: dto.lat,
             lng: dto.lng,
           },
           include: tractorInclude,
         });
-        if (dto.engineHours !== undefined && !money(dto.engineHours).eq(current.engineHours)) {
-          await tx.tractorHourReading.create({ data: { tractorId: id, hours: money(dto.engineHours), source: 'CUSTOMER', recordedById: auth.userId } });
-        }
+        // A changed figure is a new reading with the same rules as "Update tractor hours" (never lower, an unusual rise
+        // must be confirmed there): editing the tractor never overwrites the history.
+        const changed = dto.engineHours !== undefined && !money(dto.engineHours).eq(current.engineHours);
+        if (changed) await recordReading(tx, { tractorId: id, hours: dto.engineHours!, source: 'CUSTOMER', origin: 'UPDATE', userId: auth.userId });
         await this.audit.record(tx, { actor: auth, meta, action: 'tractor.update', entityType: 'tractor', entityId: id, after: { fields: Object.keys(dto) } });
-        return row;
+        return changed ? tx.tractor.findUniqueOrThrow({ where: { id }, include: tractorInclude }) : row;
       });
       return tractorView(updated, await this.currentYear());
     } catch (error) {
@@ -313,6 +315,7 @@ export class ProfilesService {
       id: m.id,
       fullName: m.fullName,
       phone: m.user.phone,
+      photoUrl: m.photoFileId ? `/files/${m.photoFileId}` : null,
       addressLine: m.addressLine,
       villageTown: m.villageTown,
       district: m.district,

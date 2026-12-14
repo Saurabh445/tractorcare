@@ -54,7 +54,7 @@ export default function SuggestionsPage() {
           ))}
         </div>
         {canSend && (
-          <Button variant="secondary" disabled={scan.isPending} onClick={() => scan.mutate(undefined, { onSuccess: (r) => setResult(`Checked ${r.tractors} tractors with service history: ${r.created} new suggestion${r.created === 1 ? '' : 's'}, ${r.outdated} no longer due, ${r.archived} sent reminder${r.archived === 1 ? '' : 's'} withdrawn.`) })}>
+          <Button variant="secondary" loading={scan.isPending} onClick={() => scan.mutate(undefined, { onSuccess: (r) => setResult(`Checked ${r.tractors} tractors with service history: ${r.created} new suggestion${r.created === 1 ? '' : 's'}, ${r.outdated} no longer due, ${r.archived} sent reminder${r.archived === 1 ? '' : 's'} withdrawn.`) })}>
             <Icon name="sparkles" size={15} />{scan.isPending ? 'Checking every tractor…' : 'Check all tractors now'}
           </Button>
         )}

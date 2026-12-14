@@ -1,9 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '../../generated/prisma/client.js';
 import { CurrentAuth, Meta, Roles } from '../auth/auth.decorators.js';
 import type { AuthContext, RequestMeta } from '../auth/auth.types.js';
-import { HoursDto, PartsQueryDto, ServiceRecordDto } from './dto/intelligence.dto.js';
+import { CorrectHoursDto, HoursDto, PageQueryDto, PartsQueryDto, RecordHoursDto, ServiceRecordDto } from './dto/intelligence.dto.js';
 import { IntelligenceService } from './intelligence.service.js';
 
 @ApiTags('customer')
@@ -21,9 +21,42 @@ export class CustomerIntelligenceController {
 
   @Put('hours')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Update the engine hours on the meter. It cannot be lower than the last reading.' })
-  hours(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: HoursDto, @Meta() meta: RequestMeta) {
-    return this.intelligence.customerRecordsHours(auth, id, dto.hours, meta);
+  @ApiOperation({
+    summary: 'Record the engine hours on the meter now',
+    description:
+      'Lower than the last reading: 422 ENGINE_HOURS_LOWER (correct that reading instead). An unusual rise: 422 HOURS_CONFIRM_REQUIRED with a warning; send again with confirm=true. The same clientRef again returns the saved reading with duplicate=true.',
+  })
+  hours(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RecordHoursDto, @Meta() meta: RequestMeta) {
+    return this.intelligence.customerRecordsHours(auth, id, dto, meta);
+  }
+
+  @Get('hours')
+  @ApiOperation({ summary: 'The current reading and every reading of this tractor, newest first (corrected and withdrawn ones are marked)' })
+  hourHistory(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Query() q: PageQueryDto) {
+    return this.intelligence.customerHourHistory(auth, id, q.page, q.pageSize);
+  }
+
+  @Post('hours/:readingId/correct')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Correct my latest reading. The wrong one is kept in the history, marked corrected.' })
+  correctHours(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('readingId', ParseUUIDPipe) readingId: string, @Body() dto: CorrectHoursDto, @Meta() meta: RequestMeta) {
+    return this.intelligence.customerCorrectsHours(auth, id, readingId, dto, meta);
+  }
+
+  @Post('hours/:readingId/photo')
+  @HttpCode(200)
+  @ApiConsumes('image/jpeg', 'image/png', 'image/webp')
+  @ApiBody({ description: 'The photo of the hour meter (JPEG, PNG or WebP, at most 6 MB)', schema: { type: 'string', format: 'binary' } })
+  @ApiOperation({ summary: 'Add a photo of the hour meter to a reading I gave (one per reading). Send the picture as the raw request body.' })
+  meterPhoto(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('readingId', ParseUUIDPipe) readingId: string,
+    @Body() body: unknown,
+    @Headers('x-file-name') name: string | undefined,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.intelligence.customerAddsMeterPhoto(auth, id, readingId, body, name, meta);
   }
 }
 

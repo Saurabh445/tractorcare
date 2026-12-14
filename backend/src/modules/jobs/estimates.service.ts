@@ -55,9 +55,11 @@ export class EstimatesService {
         data: {
           inspectionSummary: dto.summary ?? null,
           faultyComponents: (dto.faultyComponents ?? []).map((c) => ({ component: c.component, note: c.note ?? null })),
+          // Saving without a checklist (an older app) keeps the one already recorded.
+          ...(dto.checklist ? { inspectionChecklist: dto.checklist.map((c) => ({ item: c.item, result: c.result, note: c.note ?? null })) } : {}),
         },
       });
-      await this.audit.record(tx, { actor: auth, meta, action: 'job.inspection_save', entityType: 'booking', entityId: bookingId, after: { faulty: dto.faultyComponents?.length ?? 0 } });
+      await this.audit.record(tx, { actor: auth, meta, action: 'job.inspection_save', entityType: 'booking', entityId: bookingId, after: { faulty: dto.faultyComponents?.length ?? 0, checklist: dto.checklist?.length ?? null } });
     });
     return this.mechanicView(auth, bookingId);
   }

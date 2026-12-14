@@ -101,6 +101,11 @@ export class SetAvailabilityDto {
 export class AdminPeopleQueryDto {
   @ApiPropertyOptional({ description: 'Name or phone contains' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(60) search?: string;
   @ApiPropertyOptional({ enum: MechanicApprovalStatus }) @IsOptional() @IsEnum(MechanicApprovalStatus) status?: MechanicApprovalStatus;
+  @ApiPropertyOptional({ description: 'Mechanics only: true = on duty, false = off duty' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  onDuty?: boolean;
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => Number(value))

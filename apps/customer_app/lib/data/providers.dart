@@ -14,15 +14,17 @@ final tractorProfileProvider = FutureProvider.autoDispose
       final p = TractorProfile.maybe(
         await ref.watch(apiClientProvider).getMap('customer/tractors/$id/profile'),
       );
-      if (p == null) throw ApiException(message: 'The profile could not be read.');
+      if (p == null) throw ApiException(message: tr('The profile could not be read.'));
       return p;
     });
 
-final profileProvider = FutureProvider.autoDispose<CustomerProfile>(
-  (ref) async => CustomerProfile.fromJson(
+final profileProvider = FutureProvider.autoDispose<CustomerProfile>((ref) async {
+  // Choosing a saved place in the location bar changes the profile address on the server.
+  ref.watch(locationProvider.select((s) => s.epoch));
+  return CustomerProfile.fromJson(
     await ref.watch(apiClientProvider).getMap('customer/profile'),
-  ),
-);
+  );
+});
 
 final timeSlotsProvider = FutureProvider.autoDispose<List<TimeSlot>>((
   ref,

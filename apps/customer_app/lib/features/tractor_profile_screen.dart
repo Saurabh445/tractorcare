@@ -14,27 +14,9 @@ class TractorProfileScreen extends ConsumerWidget {
   /// Opens on this tab (a recommendation's button opens the oil, parts or maintenance tab).
   final int initialTab;
 
-  Future<void> _updateHours(
-    BuildContext context,
-    WidgetRef ref,
-    TractorProfile profile,
-  ) async {
-    final hours = await askRunningHours(
-      context,
-      current: profile.tractor.engineHours,
-    );
-    if (hours == null || !context.mounted) return;
-    final ok = await runAction(
-      context,
-      () => ref
-          .read(apiClientProvider)
-          .put('customer/tractors/$id/hours', body: {'hours': hours}),
-      success: 'Hours saved.',
-    );
-    if (ok) {
-      ref.invalidate(tractorProfileProvider(id));
-      ref.invalidate(tractorsProvider);
-    }
+  Future<void> _updateHours(BuildContext context, WidgetRef ref) async {
+    await context.push('/hours?tractor=$id');
+    ref.invalidate(tractorProfileProvider(id));
   }
 
   Future<void> _addPhoto(BuildContext context, WidgetRef ref) async {
@@ -51,7 +33,7 @@ class TractorProfileScreen extends ConsumerWidget {
               contentType: photo.contentType,
               fileName: photo.name,
             ),
-        success: 'Photo added.',
+        success: tr('Photo added.'),
       );
       if (ok) {
         ref.invalidate(tractorProfileProvider(id));
@@ -67,11 +49,11 @@ class TractorProfileScreen extends ConsumerWidget {
     final profile = ref.watch(tractorProfileProvider(id));
     return Scaffold(
       appBar: AppBar(
-        title: Text(profile.value?.tractor.title ?? 'My tractor'),
+        title: Text(profile.value?.tractor.title ?? tr('My tractor')),
         actions: [
           IconButton(
             key: const Key('edit-tractor'),
-            tooltip: 'Edit tractor details',
+            tooltip: tr('Edit tractor details'),
             onPressed: () => context.push('/tractors/$id/edit'),
             icon: const Icon(Icons.edit_outlined),
           ),
@@ -83,7 +65,7 @@ class TractorProfileScreen extends ConsumerWidget {
         builder: (p) => TractorIntelligenceView(
           initialTab: initialTab,
           profile: p,
-          onUpdateHours: () => _updateHours(context, ref, p),
+          onUpdateHours: () => _updateHours(context, ref),
           onAddPhoto: () => _addPhoto(context, ref),
         ),
       ),
@@ -94,7 +76,7 @@ class TractorProfileScreen extends ConsumerWidget {
             key: const Key('request-service'),
             onPressed: () => context.push('/book?tractor=$id'),
             icon: const Icon(Icons.build_outlined),
-            label: const Text('Request a service for this tractor'),
+            label: Text(tr('Request a service for this tractor')),
           ),
         ),
       ),

@@ -10,6 +10,13 @@ export class ArrivedDto {
   @ApiPropertyOptional() @IsOptional() @IsLongitude() lng?: number;
 }
 
+/** Where the mechanic is now, sent by the app every half minute or so while they are on the way. */
+export class LiveLocationDto {
+  @ApiProperty() @IsLatitude() lat!: number;
+  @ApiProperty() @IsLongitude() lng!: number;
+  @ApiPropertyOptional({ description: 'How accurate the fix is, in metres' }) @IsOptional() @IsNumber() @Min(0) @Max(100000) accuracyM?: number;
+}
+
 export class AddPartDto {
   @ApiProperty({ example: 'Oil filter' }) @Transform(trim) @IsString() @MinLength(2) @MaxLength(120) name!: string;
   @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @MaxLength(80) brand?: string;
@@ -75,6 +82,15 @@ export class FaultyComponentDto {
   @ApiPropertyOptional({ example: 'Worn to the rivets' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(200) note?: string;
 }
 
+export const CHECKLIST_RESULTS = ['OK', 'FIX', 'REPLACE'] as const;
+
+/** One item of the inspection checklist: what was looked at and what it needs. */
+export class ChecklistItemDto {
+  @ApiProperty({ example: 'Fuel filter' }) @Transform(trim) @IsString() @MinLength(2) @MaxLength(80) item!: string;
+  @ApiProperty({ enum: CHECKLIST_RESULTS, description: 'OK, FIX (repair or adjust) or REPLACE (fit a new one)' }) @IsIn(CHECKLIST_RESULTS) result!: (typeof CHECKLIST_RESULTS)[number];
+  @ApiPropertyOptional({ example: 'Clogged' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(200) note?: string;
+}
+
 /** What the mechanic found when they looked at the tractor. Saving again replaces it. */
 export class InspectionDto {
   @ApiPropertyOptional({ description: 'What was found, in plain words' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(1000) summary?: string;
@@ -85,6 +101,13 @@ export class InspectionDto {
   @ValidateNested({ each: true })
   @Type(() => FaultyComponentDto)
   faultyComponents?: FaultyComponentDto[];
+  @ApiPropertyOptional({ type: [ChecklistItemDto], description: 'The inspection checklist, one entry per item looked at' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => ChecklistItemDto)
+  checklist?: ChecklistItemDto[];
 }
 
 export class ProgressNoteDto {

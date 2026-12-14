@@ -402,23 +402,92 @@ model MaintenanceSchedule {
   @@map("maintenance_schedules")
 }
 
-/// Every engine-hour reading of a tractor: who gave it and when. `tractors.engine_hours` holds the latest.
+/// Where in the product a reading was entered.
+enum HourReadingOrigin {
+  /// Typed in when the tractor was added.
+  REGISTRATION
+  /// A later reading ("Update tractor hours", the tractor profile, a mechanic on a job).
+  UPDATE
+  /// Taken by the mechanic when a job was completed.
+  SERVICE
+  /// Replaces a reading found to be wrong (`corrects_reading_id` names it).
+  CORRECTION
+
+  @@map("hour_reading_origin")
+}
+
+/// ACTIVE readings count everywhere. A CORRECTED one was replaced by a correction; a VOIDED one was withdrawn by an admin.
+/// Neither is ever deleted: the history shows them, analytics ignore them.
+enum HourReadingStatus {
+  ACTIVE
+  CORRECTED
+  VOIDED
+
+  @@map("hour_reading_status")
+}
+
+/// UNVERIFIED: the owner's own entry. VERIFIED: read off the meter by a mechanic, or checked by an admin.
+enum HourReadingVerification {
+  UNVERIFIED
+  VERIFIED
+
+  @@map("hour_reading_verification")
+}
+
+/// Every engine-hour reading of a tractor: who gave it and when. Readings are never overwritten: a wrong one is CORRECTED
+/// by a new row. `tractors.engine_hours` holds the latest ACTIVE reading, so the apps read it without a scan.
 model TractorHourReading {
-  id           String     @id @default(uuid(7)) @db.Uuid
-  tractorId    String     @map("tractor_id") @db.Uuid
-  hours        Decimal    @db.Decimal(9, 1)
-  source       HourSource
-  recordedById String?    @map("recorded_by_id") @db.Uuid
-  bookingId    String?    @map("booking_id") @db.Uuid
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                String                  @id @default(uuid(7)) @db.Uuid
+  tractorId         String                  @map("tractor_id") @db.Uuid
+  /// The tractor's owner when the reading was taken (tractors do not change owner today, but history should not depend on it).
+  customerId        String?                 @map("customer_id") @db.Uuid
+  hours             Decimal                 @db.Decimal(9, 1)
+  /// The ACTIVE reading just before this one, and the difference: kept up to date when an earlier reading is corrected.
+  previousHours     Decimal?                @map("previous_hours") @db.Decimal(9, 1)
+  deltaHours        Decimal?                @map("delta_hours") @db.Decimal(9, 1)
+  source            HourSource
+  origin            HourReadingOrigin       @default(UPDATE)
+  status            HourReadingStatus       @default(ACTIVE)
+  verification      HourReadingVerification @default(UNVERIFIED)
+  /// Set when the reading looked implausible (it was confirmed by the person anyway): an admin should look at it.
+  flagReason        String?                 @map("flag_reason")
+  /// The reading this one replaces, and why.
+  correctsReadingId String?                 @map("corrects_reading_id") @db.Uuid
+  correctionReason  String?                 @map("correction_reason")
+  /// Why an admin withdrew it (status VOIDED), or what they checked (verification).
+  reviewNote        String?                 @map("review_note")
+  reviewedById      String?                 @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?               @map("reviewed_at") @db.Timestamptz(6)
+  /// A random id the app makes for one submission, so a double tap or a retried request saves one reading, not two.
+  clientRef         String?                 @map("client_ref")
+  recordedById      String?                 @map("recorded_by_id") @db.Uuid
+  bookingId         String?                 @map("booking_id") @db.Uuid
+  /// A photo of the meter the owner took with the reading (optional), in case the figure is ever questioned.
+  photoFileId       String?                 @map("photo_file_id") @db.Uuid
+  /// When the meter showed these hours. Equal to created_at, except for a correction, which takes the time of the reading it
+  /// replaces (the meter showed the corrected figure then, not when the mistake was noticed). Time-based analytics use this.
+  readingAt         DateTime                @default(now()) @map("reading_at") @db.Timestamptz(6)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  tractor    Tractor  @relation(fields: [tractorId], references: [id], onDelete: Cascade)
-  recordedBy User?    @relation("HourReadingRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
-  booking    Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  tractor     Tractor              @relation(fields: [tractorId], references: [id], onDelete: Cascade)
+  customer    Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  recordedBy  User?                @relation("HourReadingRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?                @relation("HourReadingReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  booking     Booking?             @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  photoFile   File?                @relation("HourReadingPhoto", fields: [photoFileId], references: [id], onDelete: Restrict)
+  corrects    TractorHourReading?  @relation("HourReadingCorrection", fields: [correctsReadingId], references: [id], onDelete: SetNull)
+  correctedBy TractorHourReading[] @relation("HourReadingCorrection")
 
+  @@unique([tractorId, clientRef])
   @@index([tractorId, createdAt])
+  @@index([status, createdAt])
+  @@index([tractorId, status, readingAt])
+  @@index([customerId])
   @@index([recordedById])
+  @@index([reviewedById])
+  @@index([correctsReadingId])
   @@index([bookingId])
+  @@index([photoFileId])
   @@map("tractor_hour_readings")
 }
 

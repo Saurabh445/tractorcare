@@ -36,14 +36,14 @@ export default function PartsPage() {
             </form>
           </Card>
         )}
-        <div className="w-72"><Input aria-label="Search parts" placeholder="Search by name or part number" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <div className="w-full sm:w-72"><Input aria-label="Search parts" placeholder="Search by name or part number" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         {q.isPending ? <Spinner /> : q.isError ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : (
           <DataTable rows={q.data} rowKey={(p) => p.id} empty="No parts yet." columns={[
             { header: 'Part', cell: (p) => <>{p.name}<span className="block text-xs text-text-muted">{[p.partNumber, p.brand, p.category].filter(Boolean).join(' · ')}</span></> },
             { header: 'Guide price', align: 'right', cell: (p) => rupees(p.referencePrice) },
             { header: 'Fits', cell: (p) => (p.fitsCount === 0 ? <span className="text-text-muted">Not linked to a tractor</span> : `${p.fitsCount} tractor${p.fitsCount === 1 ? '' : 's'}`) },
             { header: 'Status', cell: (p) => <Badge tone={p.isActive ? 'success' : 'neutral'}>{p.isActive ? 'Active' : 'Switched off'}</Badge> },
-            ...(canWrite ? [{ header: '', align: 'right' as const, cell: (p: Part) => <Button small variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>{p.isActive ? 'Switch off' : 'Switch on'}</Button> }] : []),
+            ...(canWrite ? [{ header: '', align: 'right' as const, cell: (p: Part) => <Button small variant="secondary" loading={toggle.isPending} onClick={() => toggle.mutate(p)}>{p.isActive ? 'Switch off' : 'Switch on'}</Button> }] : []),
           ]} />
         )}
       </div>

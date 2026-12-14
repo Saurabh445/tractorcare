@@ -11,7 +11,7 @@ import 'package:mechanic_app/data/models.dart';
 import 'package:mechanic_app/features/job_detail_screen.dart';
 
 const _config = {
-  'brandName': 'TractorCare',
+  'brandName': 'TractorMitra',
   'devMode': false,
   'paymentsMode': 'simulated',
 };
@@ -600,6 +600,48 @@ void main() {
 
       expect(find.byKey(const Key('step-arrived')), findsOneWidget);
       expect(find.byKey(const Key('step-reject')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'on the way, the phone shares its position for the customer\'s map, and says so when it cannot',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 3600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var gpsWorks = true;
+      final backend = FakeBackend({
+        'GET public/config': (_) => _config,
+        'GET mechanic/jobs/b1': (_) => _job(status: 'EN_ROUTE'),
+        'PUT mechanic/jobs/b1/location': (_) => {'sharedAt': '2026-12-14T05:00:00.000Z'},
+      });
+      await tester.pumpWidget(
+        testScope(
+          role: AppRole.mechanic,
+          backend: backend,
+          gps: () async => gpsWorks ? (lat: 27.55, lng: 76.6) : throw const FormatException('no fix'),
+          child: const MaterialApp(home: JobDetailScreen(id: 'b1')),
+          signedIn: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('live-share')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(backend.lastBody['PUT mechanic/jobs/b1/location'], {'lat': 27.55, 'lng': 76.6});
+      expect(find.textContaining('The customer can see you on a map'), findsOneWidget);
+
+      // Not again before 30 seconds have passed.
+      final sent = backend.calls.where((c) => c == 'PUT mechanic/jobs/b1/location').length;
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(backend.calls.where((c) => c == 'PUT mechanic/jobs/b1/location').length, sent);
+
+      gpsWorks = false;
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('live-share-error')), findsOneWidget);
     },
   );
 

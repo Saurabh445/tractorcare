@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
@@ -107,9 +108,9 @@ class _Row extends StatelessWidget {
     final labelColor = skipped ? TcColors.textMuted.withValues(alpha: 0.7) : (done || current ? TcColors.text : TcColors.textMuted);
     final when = stage.at;
 
-    final semantics = StringBuffer(stage.label)
+    final semantics = StringBuffer(tr(stage.label))
       ..write(', ')
-      ..write(done ? 'done' : current ? 'now' : skipped ? 'not needed for this job' : 'coming up');
+      ..write(done ? 'done' : current ? 'now' : skipped ? tr('not needed for this job') : tr('coming up'));
     if (done && when != null) semantics.write(', ${dayTimeText(when)}');
 
     return Semantics(
@@ -140,11 +141,11 @@ class _Row extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: TcSpace.md, top: 4),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
-                      stage.label,
+                      tr(stage.label),
                       style: (current ? t.titleSmall : t.bodyMedium)?.copyWith(color: labelColor, fontWeight: current ? FontWeight.w800 : (done ? FontWeight.w600 : FontWeight.w500)),
                     ),
                     if (done && when != null) Text(dayTimeText(when), style: t.bodySmall?.copyWith(color: TcColors.textMuted)),
-                    if (skipped) Text('Not needed for this job', style: t.bodySmall?.copyWith(color: TcColors.textMuted.withValues(alpha: 0.7))),
+                    if (skipped) Text(tr('Not needed for this job'), style: t.bodySmall?.copyWith(color: TcColors.textMuted.withValues(alpha: 0.7))),
                     if (current && hint != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint!, style: t.bodySmall?.copyWith(color: TcColors.accentText, fontWeight: FontWeight.w800))),
                   ]),
                 ),
@@ -246,7 +247,7 @@ class TrackerSummary extends StatelessWidget {
     final counted = tracker.stages.where((s) => !s.isSkipped).toList();
     final done = counted.where((s) => s.isDone).length;
     final current = tracker.stages.where((s) => s.isCurrent).firstOrNull;
-    final text = tracker.cancelled ? 'Cancelled' : current != null ? current.label : 'All steps complete';
+    final text = tracker.cancelled ? tr('Cancelled') : current != null ? tr(current.label) : tr('All steps complete');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(text, style: t.bodySmall?.copyWith(color: TcColors.textMuted, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),

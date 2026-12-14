@@ -314,12 +314,15 @@ describe('the whole journey: booking, manual assignment, the mechanic\'s profile
     expect(oilReminder).toMatchObject({ status: 'OK', lastServiceHours: 1012.5, dueAtHours: 1262.5, intervalHoursMin: 250, intervalHoursMax: 300 });
     expect(oilReminder.source).toContain('Oil and coolant chart');
 
-    // 260 hours later the oil change is due; the customer updates the meter and the reminder follows.
-    await customer.api.put(`/customer/tractors/${tractor.id}/hours`, { hours: 1280 }).expect(200);
+    // 260 hours later the oil change is due; the customer updates the meter and the reminder follows. The test runs in
+    // seconds, so a 267-hour rise is "more than the clock time since the last reading": the server asks to confirm it first.
+    const asked = (await customer.api.put(`/customer/tractors/${tractor.id}/hours`, { hours: 1280 }).expect(422)).body as Body;
+    expect(asked.code ?? asked.error?.code).toBe('HOURS_CONFIRM_REQUIRED');
+    await customer.api.put(`/customer/tractors/${tractor.id}/hours`, { hours: 1280, confirm: true }).expect(200);
     await customer.api.put(`/customer/tractors/${tractor.id}/hours`, { hours: 1100 }).expect(422);
     const later = (await customer.api.get(`/customer/tractors/${tractor.id}/profile`).expect(200)).body as Body;
     expect(later.maintenance.reminders.find((r: Body) => r.task === 'ENGINE_OIL_CHANGE')).toMatchObject({ status: 'DUE', hoursRemaining: -17.5 });
-    await customer.api.put(`/customer/tractors/${tractor.id}/hours`, { hours: 1400 }).expect(200);
+    await customer.api.put(`/customer/tractors/${tractor.id}/hours`, { hours: 1400, confirm: true }).expect(200);
     expect((await customer.api.get(`/customer/tractors/${tractor.id}/profile`).expect(200)).body.maintenance.reminders.find((r: Body) => r.task === 'ENGINE_OIL_CHANGE').status).toBe('OVERDUE');
   }, 90_000);
 

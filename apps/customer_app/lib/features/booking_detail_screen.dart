@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tractor_core/tractor_core.dart';
@@ -60,7 +61,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             'bookings/${b.id}/cancel',
             body: {if (reason.isNotEmpty) 'reason': reason},
           ),
-      success: 'Booking cancelled.',
+      success: tr('Booking cancelled.'),
     );
     if (ok) _refresh();
   }
@@ -69,10 +70,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     if (!approve) {
       final sure = await confirmDialog(
         context,
-        title: 'Decline this part?',
+        title: tr('Decline this part?'),
         message:
-            '${p.name} will not be fitted or charged. The mechanic carries on with the agreed work.',
-        confirmLabel: 'Decline',
+            tr('{name} will not be fitted or charged. The mechanic carries on with the agreed work.', {'name': p.name}),
+        confirmLabel: tr('Decline'),
         danger: true,
       );
       if (!sure || !mounted) return;
@@ -84,7 +85,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
           .post(
             'bookings/${b.id}/parts/${p.id}/${approve ? 'approve' : 'reject'}',
           ),
-      success: approve ? 'Approved. The mechanic can carry on.' : 'Declined.',
+      success: approve ? tr('Approved. The mechanic can carry on.') : tr('Declined.'),
     );
     if (ok) _refresh();
   }
@@ -98,10 +99,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     if (approve) {
       final sure = await confirmDialog(
         context,
-        title: 'Approve this ${e.isExtra ? 'extra work' : 'estimate'}?',
+        title: tr('Approve this {1}?', {'1': e.isExtra ? tr('extra work') : 'estimate'}),
         message:
-            '${rupees(e.grandTotal)} will be ${e.isExtra ? 'added to your bill' : 'your price for this job'}, and the mechanic will ${e.isExtra ? 'carry on' : 'start the work'}.',
-        confirmLabel: 'Approve',
+            e.isExtra ? tr('{total} will be added to your bill, and the mechanic will carry on.', {'total': rupees(e.grandTotal)}) : tr('{total} will be your price for this job, and the mechanic will start the work.', {'total': rupees(e.grandTotal)}),
+        confirmLabel: tr('Approve'),
       );
       if (!sure || !mounted) return;
     } else {
@@ -109,9 +110,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
         context,
         'Decline this ${e.isExtra ? 'extra work' : 'estimate'}?',
         e.isExtra
-            ? 'The mechanic carries on with the agreed work only. Tell us why (optional).'
-            : 'Nothing will be charged and the work will not start. The mechanic can send you a new estimate. Tell us why (optional).',
-        confirmLabel: 'Decline',
+            ? tr('The mechanic carries on with the agreed work only. Tell us why (optional).')
+            : tr('Nothing will be charged and the work will not start. The mechanic can send you a new estimate. Tell us why (optional).'),
+        confirmLabel: tr('Decline'),
       );
       if (reason == null || !mounted) return;
     }
@@ -124,8 +125,8 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             body: {if (reason != null && reason.isNotEmpty) 'reason': reason},
           ),
       success: approve
-          ? 'Approved. The mechanic can start.'
-          : 'Declined. The mechanic has been told.',
+          ? tr('Approved. The mechanic can start.')
+          : tr('Declined. The mechanic has been told.'),
     );
     if (ok) _refresh();
   }
@@ -134,7 +135,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     final ok = await runAction(
       context,
       () => ref.read(apiClientProvider).post('bookings/${b.id}/pay/simulate'),
-      success: 'Payment recorded.',
+      success: tr('Payment recorded.'),
     );
     if (ok) _refresh();
   }
@@ -144,7 +145,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     final booking = ref.watch(bookingProvider(widget.id));
     final config = ref.watch(publicConfigProvider).value;
     return Scaffold(
-      appBar: AppBar(title: Text(booking.value?.bookingNo ?? 'Booking')),
+      appBar: AppBar(title: Text(booking.value?.bookingNo ?? tr('Booking'))),
       body: RefreshIndicator(
         onRefresh: () async {
           _refresh();
@@ -182,9 +183,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Request sent', style: t.titleMedium),
+                        Text(tr('Request sent'), style: t.titleMedium),
                         Text(
-                          'Booking ${b.bookingNo}. You can follow every step below.',
+                          tr('Booking {bookingNo}. You can follow every step below.', {'bookingNo': b.bookingNo}),
                           style: t.bodySmall,
                         ),
                       ],
@@ -219,10 +220,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
               padding: const EdgeInsets.all(TcSpace.xl),
               child: Column(
                 children: [
-                  Text('The work is finished', style: t.titleMedium),
+                  Text(tr('The work is finished'), style: t.titleMedium),
                   const SizedBox(height: 6),
                   Text(
-                    'Check the work, then give this code to the mechanic to close the job.',
+                    tr('Check the work, then give this code to the mechanic to close the job.'),
                     textAlign: TextAlign.center,
                     style: t.bodyMedium,
                   ),
@@ -239,7 +240,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Only give it once you are happy with the work.',
+                    tr('Only give it once you are happy with the work.'),
                     style: t.bodySmall,
                   ),
                 ],
@@ -265,8 +266,8 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                       Expanded(
                         child: Text(
                           b.waitingEstimate!.isExtra
-                              ? 'Your mechanic found extra work'
-                              : 'Your mechanic sent an estimate',
+                              ? tr('Your mechanic found extra work')
+                              : tr('Your mechanic sent an estimate'),
                           style: t.titleMedium,
                         ),
                       ),
@@ -275,8 +276,8 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   const SizedBox(height: 6),
                   Text(
                     b.waitingEstimate!.isExtra
-                        ? 'This is on top of your agreed price. Nothing is added unless you approve it.'
-                        : 'Nothing is charged and the work does not start until you approve.',
+                        ? tr('This is on top of your agreed price. Nothing is added unless you approve it.')
+                        : tr('Nothing is charged and the work does not start until you approve.'),
                     style: t.bodySmall,
                   ),
                   const SizedBox(height: TcSpace.md),
@@ -289,7 +290,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                           child: BusyButton(
                             key: const Key('estimate-decline'),
                             spinner: false,
-                            label: 'Decline',
+                            label: tr('Decline'),
                             outlined: true,
                             onPressed: () =>
                                 _decideEstimate(b, b.waitingEstimate!, false),
@@ -300,7 +301,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                           child: BusyButton(
                             key: const Key('estimate-approve'),
                             spinner: false,
-                            label: 'Approve',
+                            label: tr('Approve'),
                             onPressed: () =>
                                 _decideEstimate(b, b.waitingEstimate!, true),
                           ),
@@ -315,41 +316,41 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
           const SizedBox(height: TcSpace.md),
         ],
         if (b.status == 'UNASSIGNED')
-          const Banner2(
-            'No mechanic has been assigned yet. Our team has been told and will help.',
+          Banner2(
+            tr('No mechanic has been assigned yet. Our team has been told and will help.'),
             tone: Tone.warning,
             icon: Icons.hourglass_top,
           ),
         if (b.status == 'SEARCHING' || b.status == 'REQUESTED')
-          const Banner2(
-            'We have your request. Our team is choosing a mechanic and you will see their name here as soon as they are assigned.',
+          Banner2(
+            tr('We have your request. Our team is choosing a mechanic and you will see their name here as soon as they are assigned.'),
             icon: Icons.search,
           ),
         if (b.status == 'ASSIGNED' &&
             b.mechanic != null &&
             b.mechanicConfirmedAt == null)
           Banner2(
-            '${b.mechanic!.fullName} has been assigned and will call you to confirm the visit.',
+            tr('{fullName} has been assigned and will call you to confirm the visit.', {'fullName': b.mechanic!.fullName}),
             icon: Icons.phone_in_talk_outlined,
           ),
         if (b.mechanicConfirmedAt != null && b.status == 'ASSIGNED')
           Banner2(
-            'Your mechanic has spoken to you and confirmed the visit.',
+            tr('Your mechanic has spoken to you and confirmed the visit.'),
             tone: Tone.success,
             icon: Icons.check_circle_outline,
           ),
         if (b.status == 'CANCELLED')
           Banner2(
             b.cancellationReason == null || b.cancellationReason!.isEmpty
-                ? 'This booking was cancelled.'
-                : 'Cancelled: ${b.cancellationReason}',
+                ? tr('This booking was cancelled.')
+                : tr('Cancelled: {cancellationReason}', {'cancellationReason': b.cancellationReason}),
             tone: Tone.danger,
             icon: Icons.cancel_outlined,
           ),
         for (final p in b.proposedParts) ...[
           const SizedBox(height: TcSpace.md),
           SectionCard(
-            title: 'The mechanic needs an extra part',
+            title: tr('The mechanic needs an extra part'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -365,7 +366,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   ),
                 const SizedBox(height: 6),
                 Text(
-                  'It is only added to your bill if you approve it.',
+                  tr('It is only added to your bill if you approve it.'),
                   style: t.bodySmall,
                 ),
                 const SizedBox(height: TcSpace.md),
@@ -373,7 +374,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   children: [
                     Expanded(
                       child: BusyButton(
-                        label: 'Decline',
+                        label: tr('Decline'),
                         outlined: true,
                         onPressed: () => _decidePart(b, p, false),
                       ),
@@ -381,7 +382,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: BusyButton(
-                        label: 'Approve',
+                        label: tr('Approve'),
                         onPressed: () => _decidePart(b, p, true),
                       ),
                     ),
@@ -391,10 +392,21 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             ),
           ),
         ],
+        if (b.status == 'EN_ROUTE') ...[
+          const SizedBox(height: TcSpace.md),
+          if (b.liveLocation != null)
+            LiveTrackingCard(location: b.liveLocation!, farmLat: b.serviceLat, farmLng: b.serviceLng, mechanicName: b.mechanic?.fullName)
+          else
+            Banner2(
+              tr('Your mechanic is on the way. Their position will show on a map here once their phone shares it.'),
+              key: const Key('live-map-waiting'),
+              icon: Icons.two_wheeler,
+            ),
+        ],
         if (b.mechanic != null) ...[
           const SizedBox(height: TcSpace.md),
           SectionCard(
-            title: 'Your mechanic',
+            title: tr('Your mechanic'),
             child: Row(
               children: [
                 const CircleAvatar(
@@ -412,15 +424,27 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                     children: [
                       Text(b.mechanic!.fullName, style: t.titleMedium),
                       Text(
-                        '${b.mechanic!.jobsCompleted ?? 0} jobs completed',
+                        tr('{1} jobs completed', {'1': b.mechanic!.jobsCompleted ?? 0}),
                         style: t.bodySmall,
                       ),
+                      if (b.mechanic!.ratingText != null)
+                        Row(
+                          key: const Key('mechanic-rating'),
+                          children: [
+                            const Icon(Icons.star_rounded, size: 18, color: Color(0xFFF2A600)),
+                            const SizedBox(width: 4),
+                            Text(
+                              tr('{1} from {2} ratings', {'1': b.mechanic!.ratingText!, '2': b.mechanic!.ratingCount ?? 0}),
+                              style: t.bodySmall,
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
                 if (b.mechanic!.phone != null)
                   IconButton.filled(
-                    tooltip: 'Call ${b.mechanic!.fullName}',
+                    tooltip: tr('Call {fullName}', {'fullName': b.mechanic!.fullName}),
                     iconSize: 26,
                     onPressed: () =>
                         runAction(context, () => callPhone(b.mechanic!.phone!)),
@@ -432,27 +456,27 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
         ],
         const SizedBox(height: TcSpace.md),
         SectionCard(
-          title: 'Job',
+          title: tr('Job'),
           child: Column(
             children: [
-              LabeledValue('Request', b.requestLabel),
+              LabeledValue(tr('Request'), b.requestLabel),
               if (b.services.isNotEmpty)
-                LabeledValue('Services', b.services.join(', ')),
+                LabeledValue(tr('Services'), b.services.join(', ')),
               if (b.customerNotes != null)
-                LabeledValue('Your note', b.customerNotes),
+                LabeledValue(tr('Your note'), b.customerNotes),
               LabeledValue(
-                'Tractor',
+                tr('Tractor'),
                 '${b.tractorName}${b.tractor?.variantName != null && b.tractor?.variantName != 'Standard' ? ' ${b.tractor!.variantName}' : ''}${b.tractorRegistration != null ? ' · ${b.tractorRegistration}' : ''}',
               ),
               if (b.tractor?.ageText != null)
-                LabeledValue('Age', b.tractor!.ageText),
+                LabeledValue(tr('Age'), b.tractor!.ageText),
               LabeledValue(
-                'When',
-                '${dayText(b.scheduledStart)}\n${b.slotLabel}',
+                tr('When'),
+                '${dayText(b.scheduledStart)}\n${tr(b.slotLabel)}',
               ),
-              LabeledValue('Where', b.serviceAddress),
+              LabeledValue(tr('Where'), b.serviceAddress),
               if (b.workSummary != null)
-                LabeledValue('Work done', b.workSummary),
+                LabeledValue(tr('Work done'), b.workSummary),
             ],
           ),
         ),
@@ -460,17 +484,17 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
           const SizedBox(height: TcSpace.md),
           SectionCard(
             title: b.invoice != null
-                ? 'Bill ${b.invoice!.number ?? ''}'
-                : 'Price',
+                ? tr('Bill {1}', {'1': b.invoice!.number ?? ''})
+                : tr('Price'),
             trailing: paid
-                ? const StatusChip('Paid', tone: Tone.success)
+                ? StatusChip(tr('Paid'), tone: Tone.success)
                 : cashWaiting
-                ? const StatusChip('Cash recorded', tone: Tone.warning)
+                ? StatusChip(tr('Cash recorded'), tone: Tone.warning)
                 : null,
             child: MoneyLines(
               doc: (b.invoice ?? b.quote)!,
               extraParts: b.invoice == null ? b.approvedParts : const [],
-              totalLabel: b.invoice != null ? 'Total to pay' : 'Total',
+              totalLabel: b.invoice != null ? tr('Total to pay') : tr('Total'),
             ),
           ),
         ],
@@ -480,46 +504,83 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             !cashWaiting) ...[
           const SizedBox(height: TcSpace.md),
           SectionCard(
-            title: 'Pay for this job',
+            title: tr('Pay for this job'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (simulated)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 12),
                     child: Banner2(
-                      'Test mode: this pretends to pay online. No real money moves.',
+                      tr('Test mode: this pretends to pay online. No real money moves.'),
                       tone: Tone.warning,
                       icon: Icons.science_outlined,
                     ),
                   ),
                 BusyButton(
-                  label: 'Pay ${rupees(b.invoice!.grandTotal)} online',
+                  label: tr('Pay {1} online', {'1': rupees(b.invoice!.grandTotal)}),
                   icon: Icons.lock_outline,
                   onPressed: simulated ? () => _payOnline(b) : null,
                 ),
                 const SizedBox(height: 10),
                 Text(
                   simulated
-                      ? 'Or pay the mechanic in cash. They will record it.'
-                      : 'Online payment is not switched on yet. Please pay the mechanic in cash; they will record it.',
+                      ? tr('Or pay the mechanic in cash. They will record it.')
+                      : tr('Online payment is not switched on yet. Please pay the mechanic in cash; they will record it.'),
                   style: t.bodySmall,
                 ),
               ],
             ),
           ),
         ],
+        if (b.canReview) ...[
+          const SizedBox(height: TcSpace.md),
+          SectionCard(
+            key: const Key('rate-card'),
+            title: tr('How did it go?'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('Rate {1}\'s work. It helps other farmers and helps us keep the service good.', {'1': b.mechanic?.fullName ?? tr('the mechanic')}),
+                  style: t.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('rate-open'),
+                    onPressed: () async {
+                      final done = await context.push<bool>('/bookings/${b.id}/feedback', extra: b.mechanic?.fullName);
+                      if (done == true) _refresh();
+                    },
+                    icon: const Icon(Icons.star_outline_rounded),
+                    label: Text(tr('Rate the work')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (b.review != null) ...[
+          const SizedBox(height: TcSpace.md),
+          SectionCard(
+            key: const Key('review-card'),
+            title: tr('Your rating'),
+            child: ReviewSummary(review: b.review!),
+          ),
+        ],
         if (cashWaiting) ...[
           const SizedBox(height: TcSpace.md),
-          const Banner2(
-            'The mechanic recorded your cash payment. Our team will confirm it shortly.',
+          Banner2(
+            tr('The mechanic recorded your cash payment. Our team will confirm it shortly.'),
             icon: Icons.payments_outlined,
           ),
         ],
         const SizedBox(height: TcSpace.md),
         if (b.hasInspection) ...[
           SectionCard(
-            title: 'What the mechanic found',
+            title: tr('What the mechanic found'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -530,7 +591,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   if (b.inspectionSummary != null &&
                       b.inspectionSummary!.isNotEmpty)
                     const SizedBox(height: 10),
-                  Text('Parts that need attention', style: t.titleSmall),
+                  Text(tr('Parts that need attention'), style: t.titleSmall),
                   const SizedBox(height: 4),
                   for (final c in b.faultyComponents)
                     Padding(
@@ -558,10 +619,17 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                       ),
                     ),
                 ],
+                if (b.inspectionChecklist.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(tr('Inspection checklist'), style: t.titleSmall),
+                  const SizedBox(height: 4),
+                  InspectionChecklistView(entries: b.inspectionChecklist),
+                ],
                 if ((b.inspectionSummary ?? '').isEmpty &&
-                    b.faultyComponents.isEmpty)
+                    b.faultyComponents.isEmpty &&
+                    b.inspectionChecklist.isEmpty)
                   Text(
-                    'The mechanic is inspecting your tractor. Their findings will appear here.',
+                    tr('The mechanic is inspecting your tractor. Their findings will appear here.'),
                     style: t.bodySmall,
                   ),
               ],
@@ -578,7 +646,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
         ],
         if (b.progress.isNotEmpty) ...[
           SectionCard(
-            title: 'Updates from your mechanic',
+            title: tr('Updates from your mechanic'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -621,17 +689,17 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
         ],
         if (b.tracker != null)
           SectionCard(
-            title: 'Where your booking is',
+            title: tr('Where your booking is'),
             child: StageTracker(
               tracker: b.tracker!,
               audienceHint: b.status == 'AWAITING_APPROVAL'
-                  ? 'Your answer is needed'
+                  ? tr('Your answer is needed')
                   : null,
             ),
           )
         else
           SectionCard(
-            title: 'Progress',
+            title: tr('Progress'),
             child: TimelineView(
               entries: b.timeline,
               label: customerStatusLabel,
@@ -644,7 +712,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             style: OutlinedButton.styleFrom(foregroundColor: TcColors.danger),
             onPressed: () => _cancel(b),
             icon: const Icon(Icons.close),
-            label: const Text('Cancel booking'),
+            label: Text(tr('Cancel booking')),
           ),
         ],
         const SizedBox(height: TcSpace.xl),
@@ -673,17 +741,17 @@ Future<String?> _askReason(
           TextField(
             controller: c,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Reason'),
+            decoration: InputDecoration(labelText: tr('Reason')),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Go back'),
+          child: Text(tr('Go back')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: TcColors.danger),
+          style: dangerButtonStyle,
           onPressed: () => Navigator.pop(ctx, c.text.trim()),
           child: Text(confirmLabel),
         ),

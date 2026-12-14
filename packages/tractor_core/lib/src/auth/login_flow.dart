@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -80,7 +81,7 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
     try {
       await body();
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.code == 'INVALID_OTP' ? 'That code is not right. Check it and try again.' : e.message);
+      if (mounted) setState(() => _error = e.code == 'INVALID_OTP' ? tr('That code is not right. Check it and try again.') : e.message);
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
     } finally {
@@ -104,7 +105,7 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
       });
 
   Future<void> _verify() => _guard(() async {
-        if (_code.text.length != 6) throw ApiException(message: 'Enter the 6-digit code.');
+        if (_code.text.length != 6) throw ApiException(message: tr('Enter the 6-digit code.'));
         final r = await ref.read(sessionProvider.notifier).verifyOtp(_e164, _code.text, socialLinkToken: _social?.linkToken);
         if (r.needsRegistration && mounted) {
           _registrationToken = r.registrationToken;
@@ -116,7 +117,7 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
 
   Future<void> _register() => _guard(() async {
         final name = _name.text.trim();
-        if (name.length < 2) throw ApiException(message: 'Enter your full name.');
+        if (name.length < 2) throw ApiException(message: tr('Enter your full name.'));
         await ref.read(sessionProvider.notifier).register(registrationToken: _registrationToken!, fullName: name, socialLinkToken: _social?.linkToken);
       });
 
@@ -126,7 +127,7 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
     final config = ref.read(publicConfigProvider).value?.socialSignIn ?? const SocialSignInConfig();
     final ready = provider == SocialProvider.google ? config.google : config.apple;
     if (!ready) {
-      setState(() => _error = 'Sign in with ${provider.label} is not set up yet. Please use your mobile number for now.');
+      setState(() => _error = tr('Sign in with {label} is not set up yet. Please use your mobile number for now.', {'label': provider.label}));
       return;
     }
     setState(() => _socialBusy = provider);
@@ -152,7 +153,7 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
   Widget build(BuildContext context) {
     final config = ref.watch(publicConfigProvider).value;
     final t = Theme.of(context).textTheme;
-    final brand = config?.brandName ?? 'TractorCare';
+    final brand = config?.brandName ?? tr('TractorMitra');
     final form = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(widget.headline, style: t.headlineSmall),
       const SizedBox(height: 6),
@@ -244,12 +245,12 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
             autofocus: false,
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ \-]'))],
             decoration: InputDecoration(
-              labelText: 'Mobile number',
+              labelText: tr('Mobile number'),
               prefixText: '${AppConfig.defaultCountryCode}  ',
               // "e.g." and italics: an example must never look like a number that has already been typed.
               hintText: 'e.g. 98765 43210',
               hintStyle: const TextStyle(fontStyle: FontStyle.italic, color: TcColors.textMuted),
-              helperText: AppConfig.defaultCountryCode == '+91' ? 'Just the 10 digits. +91 is added for you.' : null,
+              helperText: AppConfig.defaultCountryCode == '+91' ? tr('Just the 10 digits. +91 is added for you.') : null,
               error: _phoneError == null ? null : Text(_phoneError!, key: const Key('login-error')),
             ),
             onChanged: (_) {
@@ -258,14 +259,14 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
             onSubmitted: (_) => _sendCode(),
           ),
           const SizedBox(height: TcSpace.lg),
-          FilledButton(key: const Key('send-code'), style: brandButtonStyle, onPressed: _busy ? null : _sendCode, child: _busy && _socialBusy == null ? const _Spin() : const Text('Send code')),
+          FilledButton(key: const Key('send-code'), style: brandButtonStyle, onPressed: _busy ? null : _sendCode, child: _busy && _socialBusy == null ? const _Spin() : Text(tr('Send code'))),
           if (_social == null) ...[
             const SizedBox(height: TcSpace.lg),
             const _OrDivider(),
             const SizedBox(height: TcSpace.lg),
             _SocialButton(
               key: const Key('sign-in-google'),
-              label: 'Continue with Google',
+              label: tr('Continue with Google'),
               mark: const _GoogleMark(),
               busy: _socialBusy == SocialProvider.google,
               onPressed: _busy ? null : () => _socialSignIn(SocialProvider.google),
@@ -273,7 +274,7 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
             const SizedBox(height: TcSpace.md),
             _SocialButton(
               key: const Key('sign-in-apple'),
-              label: 'Continue with Apple',
+              label: tr('Continue with Apple'),
               mark: const Icon(Icons.apple, size: 24, color: Colors.black),
               busy: _socialBusy == SocialProvider.apple,
               onPressed: _busy ? null : () => _socialSignIn(SocialProvider.apple),
@@ -281,12 +282,12 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
           ] else
             TextButton(
               onPressed: _busy ? null : () => setState(() { _social = null; _socialProvider = null; }),
-              child: Text('Don\'t use ${_socialProvider!.label}'),
+              child: Text(tr("Don't use {label}", {'label': _socialProvider!.label})),
             ),
         ];
       case _Step.code:
         return [
-          Text('Enter the 6-digit code sent to ${phoneForDisplay(_e164)}', style: Theme.of(context).textTheme.bodyLarge),
+          Text(tr('Enter the 6-digit code sent to {1}', {'1': phoneForDisplay(_e164)}), style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: TcSpace.md),
           TextField(
             key: const Key('code-field'),
@@ -306,22 +307,22 @@ class _LoginFlowScreenState extends ConsumerState<LoginFlowScreen> {
             onSubmitted: (_) => _verify(),
           ),
           const SizedBox(height: TcSpace.lg),
-          FilledButton(key: const Key('verify-code'), onPressed: _busy ? null : _verify, child: _busy ? const _Spin() : const Text('Continue')),
+          FilledButton(key: const Key('verify-code'), onPressed: _busy ? null : _verify, child: _busy ? const _Spin() : Text(tr('Continue'))),
           const SizedBox(height: TcSpace.sm),
           Wrap(alignment: WrapAlignment.spaceBetween, children: [ // Wrap, not Row: big text sizes must not overflow
-            TextButton(onPressed: _busy ? null : () => setState(() => _step = _Step.phone), child: const Text('Change number')),
-            TextButton(onPressed: _busy || _resendIn > 0 ? null : _sendCode, child: Text(_resendIn > 0 ? 'Resend in ${_resendIn}s' : 'Resend code')),
+            TextButton(onPressed: _busy ? null : () => setState(() => _step = _Step.phone), child: Text(tr('Change number'))),
+            TextButton(onPressed: _busy || _resendIn > 0 ? null : _sendCode, child: Text(_resendIn > 0 ? tr('Resend in {_resendIn}s', {'_resendIn': _resendIn}) : tr('Resend code'))),
           ]),
         ];
       case _Step.name:
         return [
-          Text('Welcome! Tell us your name to finish setting up.', style: Theme.of(context).textTheme.bodyLarge),
+          Text(tr('Welcome! Tell us your name to finish setting up.'), style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: TcSpace.md),
-          TextField(key: const Key('name-field'), controller: _name, autofocus: true, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.done, autofillHints: const [AutofillHints.name], decoration: const InputDecoration(labelText: 'Full name'), onSubmitted: (_) => _register()),
+          TextField(key: const Key('name-field'), controller: _name, autofocus: true, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.done, autofillHints: const [AutofillHints.name], decoration: InputDecoration(labelText: tr('Full name')), onSubmitted: (_) => _register()),
           const SizedBox(height: TcSpace.md),
-          Text('By continuing you accept the Terms of Service and Privacy Policy (draft versions while the service is being set up).', style: Theme.of(context).textTheme.bodySmall),
+          Text(tr('By continuing you accept the Terms of Service and Privacy Policy (draft versions while the service is being set up).'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: TcSpace.lg),
-          FilledButton(key: const Key('register'), onPressed: _busy ? null : _register, child: _busy ? const _Spin() : const Text('Accept and continue')),
+          FilledButton(key: const Key('register'), onPressed: _busy ? null : _register, child: _busy ? const _Spin() : Text(tr('Accept and continue'))),
         ];
     }
   }
@@ -332,7 +333,7 @@ class _OrDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
         const Expanded(child: Divider()),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: TcSpace.md), child: Text('or', style: Theme.of(context).textTheme.bodySmall)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: TcSpace.md), child: Text(tr('or'), style: Theme.of(context).textTheme.bodySmall)),
         const Expanded(child: Divider()),
       ]);
 }
@@ -388,12 +389,12 @@ class SessionGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (state is SessionOffline) {
-      return Scaffold(body: ErrorView(error: ApiException(code: 'NETWORK', message: 'Cannot reach the server. Check your internet connection and try again.'), onRetry: () => ref.read(sessionProvider.notifier).restore()));
+      return Scaffold(body: ErrorView(error: ApiException(code: 'NETWORK', message: tr('Cannot reach the server. Check your internet connection and try again.')), onRetry: () => ref.read(sessionProvider.notifier).restore()));
     }
     return Scaffold(
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          EntranceFade(child: BrandMark(name: ref.watch(publicConfigProvider).value?.brandName ?? 'TractorCare', size: 56)),
+          EntranceFade(child: BrandMark(name: ref.watch(publicConfigProvider).value?.brandName ?? tr('TractorMitra'), size: 56)),
           const SizedBox(height: TcSpace.xl),
           const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3)),
         ]),

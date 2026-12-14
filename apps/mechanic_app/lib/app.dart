@@ -40,9 +40,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, s) {
           final session = ref.read(sessionProvider);
           return LoginFlowScreen(
-            headline: 'Get tractor repair jobs near you',
-            blurb: 'Sign in with your mobile number. New mechanics are checked by our team before receiving jobs.',
-            tagline: 'Mechanic app',
+            headline: tr('Get tractor repair jobs near you'),
+            blurb: tr('Sign in with your mobile number. New mechanics are checked by our team before receiving jobs.'),
+            tagline: tr('Mechanic app'),
             notice: session is SessionSignedOut ? session.notice : null,
           );
         },
@@ -97,6 +97,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, s) => const ImageCreditsScreen(),
       ),
       GoRoute(
+        path: '/work-profile',
+        builder: (c, s) => const WorkProfileScreen(),
+      ),
+      GoRoute(
+        path: '/account',
+        builder: (c, s) => const AccountDetailsScreen(),
+      ),
+      GoRoute(
+        path: '/help',
+        builder: (c, s) => const HelpSupportScreen(),
+      ),
+      GoRoute(
+        path: '/about',
+        builder: (c, s) => AboutScreen(onImageCredits: () => c.push('/credits')),
+      ),
+      GoRoute(
         path: '/notifications',
         builder: (c, s) =>
             NotificationsScreen(onOpenBooking: (id) => c.push('/jobs/$id')),
@@ -117,10 +133,15 @@ class MechanicApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brand =
-        ref.watch(publicConfigProvider).value?.brandName ?? 'TractorCare';
+        ref.watch(publicConfigProvider).value?.brandName ?? tr('TractorMitra');
+    final language = ref.watch(languageProvider);
     return MaterialApp.router(
-      title: '$brand Mechanic',
+      title: tr('{brand} Mechanic', {'brand': brand}),
       debugShowCheckedModeBanner: false,
+      locale: language.locale,
+      supportedLocales: tcSupportedLocales,
+      localizationsDelegates: tcLocalizationsDelegates,
+      builder: (context, child) => LanguageScope(child: child),
       theme: buildTractorTheme(),
       routerConfig: ref.watch(routerProvider),
     );
@@ -182,28 +203,28 @@ class _MechanicShellState extends ConsumerState<MechanicShell> {
               label: Text('$unread'),
               child: const Icon(Icons.home),
             ),
-            label: 'Home',
+            label: tr('Home'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.build_outlined),
             selectedIcon: Icon(Icons.build),
-            label: 'My jobs',
+            label: tr('My jobs'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.agriculture_outlined),
             selectedIcon: Icon(Icons.agriculture),
-            label: 'Tractors',
-            tooltip: 'Tractor details',
+            label: tr('Tractors'),
+            tooltip: tr('Tractor details'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet),
-            label: 'Earnings',
+            label: tr('Earnings'),
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
-            label: 'Profile',
+            label: tr('Profile'),
           ),
         ],
       ),

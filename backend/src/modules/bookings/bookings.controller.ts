@@ -6,7 +6,8 @@ import type { AuthContext, RequestMeta } from '../auth/auth.types.js';
 import { NEEDS_MECHANIC } from './booking-state.js';
 import { BookingViewService } from './booking-view.service.js';
 import { BookingsService } from './bookings.service.js';
-import { AssignMechanicDto, BookingListQueryDto, CancelBookingDto, CreateBookingDto, RejectOfferDto } from './dto/bookings.dto.js';
+import { AssignMechanicDto, BookingListQueryDto, CancelBookingDto, CreateBookingDto, RejectOfferDto, ReviewDto, ReviewStatusDto } from './dto/bookings.dto.js';
+import { ReviewsService } from './reviews.service.js';
 import { OffersService } from './offers.service.js';
 
 @ApiTags('bookings')
@@ -17,6 +18,7 @@ export class BookingsController {
   constructor(
     private readonly bookings: BookingsService,
     private readonly views: BookingViewService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   @Post()
@@ -43,6 +45,13 @@ export class BookingsController {
   @ApiOperation({ summary: 'Cancel a booking before work has started' })
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CancelBookingDto, @Meta() meta: RequestMeta) {
     return this.bookings.cancel(id, auth, dto.reason, meta);
+  }
+
+  @Post(':id/review')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Rate the work on my completed booking (once): 1-5 stars, quick tags and an optional comment. 409 REVIEW_EXISTS if already rated.' })
+  review(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewDto, @Meta() meta: RequestMeta) {
+    return this.reviews.submit(auth, id, dto, meta);
   }
 }
 
@@ -82,6 +91,7 @@ export class AdminBookingsController {
     private readonly bookings: BookingsService,
     private readonly views: BookingViewService,
     private readonly offers: OffersService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   @Get()
@@ -136,5 +146,13 @@ export class AdminBookingsController {
   @ApiOperation({ summary: 'Cancel a booking before work has started' })
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CancelBookingDto, @Meta() meta: RequestMeta) {
     return this.bookings.cancel(id, auth, dto.reason, meta);
+  }
+
+  @Post(':id/review/status')
+  @HttpCode(200)
+  @RequirePermissions('bookings.manage')
+  @ApiOperation({ summary: 'Hide the owner\'s rating of this booking (it then stops counting in the mechanic\'s average) or show it again' })
+  reviewStatus(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewStatusDto, @Meta() meta: RequestMeta) {
+    return this.reviews.setStatus(auth, id, dto.status, meta);
   }
 }

@@ -23,7 +23,7 @@ FakeBackend _signedInBackend({List<Object?> tractors = const []}) =>
     FakeBackend({
       'GET auth/me': (_) => _user,
       'GET public/config': (_) => {
-        'brandName': 'TractorCare',
+        'brandName': 'TractorMitra',
         'devMode': false,
         'paymentsMode': 'simulated',
       },
@@ -37,7 +37,7 @@ void main() {
     (tester) async {
       final backend = FakeBackend({
         'GET public/config': (_) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
         },
@@ -71,7 +71,7 @@ void main() {
     (tester) async {
       final backend = FakeBackend({
         'GET public/config': (_) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
         },
@@ -120,7 +120,7 @@ void main() {
 
   group('Google and Apple sign-in', () {
     Map<String, Object?> config({bool google = false, bool apple = false}) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
           'socialSignIn': {'google': google, 'apple': apple, if (google) 'googleClientId': 'web-client'},
@@ -192,7 +192,7 @@ void main() {
   ) async {
     final backend = FakeBackend({
       'GET public/config': (_) => {
-        'brandName': 'TractorCare',
+        'brandName': 'TractorMitra',
         'devMode': false,
         'paymentsMode': 'simulated',
       },
@@ -228,7 +228,7 @@ void main() {
   ) async {
     final backend = FakeBackend({
       'GET public/config': (_) => {
-        'brandName': 'TractorCare',
+        'brandName': 'TractorMitra',
         'devMode': false,
         'paymentsMode': 'simulated',
       },
@@ -308,7 +308,7 @@ void main() {
       final backend = FakeBackend({
         'GET auth/me': (_) => _user,
         'GET public/config': (_) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
         },
@@ -389,7 +389,7 @@ void main() {
       var promotional = true;
       final backend = FakeBackend({
         'GET auth/me': (_) => _user,
-        'GET public/config': (_) => {'brandName': 'TractorCare', 'devMode': false, 'paymentsMode': 'simulated'},
+        'GET public/config': (_) => {'brandName': 'TractorMitra', 'devMode': false, 'paymentsMode': 'simulated'},
         'GET customer/tractors': (_) => [],
         'GET bookings': (_) => {'items': [], 'nextCursor': null},
         'GET me/notifications': (_) => {
@@ -508,7 +508,7 @@ void main() {
       final backend = FakeBackend({
         'GET auth/me': (_) => _user,
         'GET public/config': (_) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
         },
@@ -644,7 +644,7 @@ void main() {
           'fullName': 'Suresh',
         },
         'GET public/config': (_) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
         },
@@ -796,7 +796,7 @@ void main() {
       final backend = FakeBackend({
         'GET auth/me': (_) => _user,
         'GET public/config': (_) => {
-          'brandName': 'TractorCare',
+          'brandName': 'TractorMitra',
           'devMode': false,
           'paymentsMode': 'simulated',
         },
@@ -1130,7 +1130,7 @@ void main() {
     FakeBackend backendFor(FakeHandler photoRoute) => FakeBackend({
       'GET auth/me': (_) => _user,
       'GET public/config': (_) => {
-        'brandName': 'TractorCare',
+        'brandName': 'TractorMitra',
         'devMode': false,
         'paymentsMode': 'simulated',
       },

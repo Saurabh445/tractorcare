@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { BrandMark } from '@/components/icons';
 import credits from '@/lib/image-credits.json';
 
-export const metadata = { title: 'Image credits · TractorCare' };
+export const metadata = { title: 'Image credits · TractorMitra' };
 
-/** Who took each photograph shown in TractorCare, and under which licence (the licences require this). Public page. */
+/** Who took each photograph shown in TractorMitra, and under which licence (the licences require this). Public page. */
 export default function CreditsPage() {
   return (
     <main className="mx-auto max-w-4xl p-6 md:p-10">
       <div className="mb-8 flex items-center justify-between gap-4">
-        <BrandMark name="TractorCare" onDark={false} />
+        <BrandMark name="TractorMitra" onDark={false} />
         <Link href="/" className="text-sm font-semibold text-primary hover:underline">Back to the dashboard</Link>
       </div>
       <h1 className="text-xxl font-bold text-text">Image credits</h1>

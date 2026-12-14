@@ -79,7 +79,7 @@ export function PhonePreview(p: { category: string; priority: Priority; title: s
           <div className="rounded-xl bg-white/95 p-2.5 shadow">
             <div className="flex items-center gap-1.5 text-[10px] text-text-muted">
               <span className="flex h-4 w-4 items-center justify-center rounded bg-brand text-white"><Icon name="tractor" size={11} /></span>
-              TractorCare · now
+              TractorMitra · now
             </div>
             <p className="mt-1 truncate text-[12.5px] font-semibold text-text">{title}</p>
             <p className="line-clamp-2 text-[11.5px] text-text-muted">{body}</p>
@@ -102,9 +102,9 @@ export function PhonePreview(p: { category: string; priority: Priority; title: s
               </div>
               <p className="mt-2 line-clamp-6 whitespace-pre-line text-[12px] leading-snug text-text">{body}</p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {p.priority === 'URGENT' && <span className="rounded-full bg-danger-subtle px-2 py-0.5 text-[10px] font-bold text-danger">Urgent</span>}
-                {p.priority === 'HIGH' && <span className="rounded-full bg-brand-subtle px-2 py-0.5 text-[10px] font-bold text-on-brand-subtle">Important</span>}
-                {p.kind === 'RECOMMENDATION' && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${APP_BASIS[p.basis].cls}`}>{APP_BASIS[p.basis].label}</span>}
+                {p.priority === 'URGENT' && <span className="rounded-[5px] bg-danger-subtle px-2 py-0.5 text-[10px] font-bold text-danger">Urgent</span>}
+                {p.priority === 'HIGH' && <span className="rounded-[5px] bg-brand-subtle px-2 py-0.5 text-[10px] font-bold text-on-brand-subtle">Important</span>}
+                {p.kind === 'RECOMMENDATION' && <span className={`rounded-[5px] px-2 py-0.5 text-[10px] font-semibold ${APP_BASIS[p.basis].cls}`}>{APP_BASIS[p.basis].label}</span>}
                 <span className="text-[10px] text-text-muted">just now</span>
               </div>
               {label && <span className={`mt-2.5 inline-flex rounded-md px-3 py-1.5 text-[11.5px] font-semibold ${p.action === 'BOOK_SERVICE' ? 'bg-brand text-on-brand' : 'bg-primary text-on-primary'}`}>{label}</span>}
@@ -118,7 +118,7 @@ export function PhonePreview(p: { category: string; priority: Priority; title: s
 
 /** The source label exactly as the app words and colours it. */
 const APP_BASIS: Record<Basis, { label: string; cls: string }> = {
-  VERIFIED_TECHNICAL: { label: '✓ Verified for your tractor', cls: 'bg-success-subtle text-success' },
+  VERIFIED_TECHNICAL: { label: 'Verified for your tractor', cls: 'bg-success-subtle text-success' },
   SUPPLIED_DATA: { label: 'From supplied data', cls: 'bg-warning-subtle text-warning' },
   MANUAL: { label: 'From our service team', cls: 'bg-border text-text' },
 };

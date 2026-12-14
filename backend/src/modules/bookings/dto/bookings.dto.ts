@@ -1,11 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { ReviewStatus } from '../../../generated/prisma/client.js';
+import { REVIEW_TAGS, type ReviewTag } from '../review-tags.js';
 import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsLatitude,
   IsLongitude,
@@ -112,4 +115,21 @@ export class BookingListQueryDto {
   limit?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) cursor?: string;
+}
+
+/** The owner's rating of a completed job. */
+export class ReviewDto {
+  @ApiProperty({ minimum: 1, maximum: 5, example: 5 }) @IsInt() @Min(1) @Max(5) rating!: number;
+  @ApiPropertyOptional({ enum: REVIEW_TAGS, isArray: true, description: 'Quick tags the owner tapped' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(REVIEW_TAGS.length)
+  @ArrayUnique()
+  @IsIn(REVIEW_TAGS, { each: true })
+  tags?: ReviewTag[];
+  @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @Transform(trim) @IsString() @MaxLength(500) comment?: string;
+}
+
+export class ReviewStatusDto {
+  @ApiProperty({ enum: ReviewStatus }) @IsEnum(ReviewStatus) status!: ReviewStatus;
 }

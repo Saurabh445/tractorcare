@@ -14,11 +14,12 @@ import { CompletionCodeService } from './completion-code.service.js';
 import { DispatchService } from './dispatch.service.js';
 import { DispatchSweeper } from './dispatch.sweeper.js';
 import { OffersService } from './offers.service.js';
+import { ReviewsService } from './reviews.service.js';
 
 @Module({
   imports: [AuthModule, CatalogueModule, NotificationsModule, PeopleModule, TractorsModule, TractorIntelligenceModule],
   controllers: [BookingsController, MechanicOffersController, AdminBookingsController],
-  providers: [BookingNotifier, BookingStatusService, BookingViewService, BookingsService, CompletionCodeService, DispatchService, DispatchSweeper, OffersService],
+  providers: [BookingNotifier, BookingStatusService, BookingViewService, BookingsService, CompletionCodeService, DispatchService, DispatchSweeper, OffersService, ReviewsService],
   exports: [BookingNotifier, BookingStatusService, BookingViewService, CompletionCodeService, DispatchService, OffersService],
 })
 export class BookingsModule {}

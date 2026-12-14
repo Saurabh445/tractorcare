@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tractor_core/tractor_core.dart';
 
+import 'features/feedback_screen.dart';
 import 'features/book_screen.dart';
 import 'features/booking_detail_screen.dart';
 import 'features/bookings_screen.dart';
+import 'features/hours_screen.dart';
 import 'features/home_screen.dart';
 import 'features/inbox_screen.dart';
 import 'features/profile_screen.dart';
@@ -38,9 +40,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, s) {
           final session = ref.read(sessionProvider);
           return LoginFlowScreen(
-            headline: 'Book a mechanic for your tractor',
-            blurb: 'Sign in with your mobile number. A trusted mechanic comes to your farm.',
-            tagline: 'Service · Repair · Spare parts',
+            headline: tr('Book a mechanic for your tractor'),
+            blurb: tr('Sign in with your mobile number. A trusted mechanic comes to your farm.'),
+            tagline: tr('Service · Repair · Spare parts'),
             notice: session is SessionSignedOut ? session.notice : null,
           );
         },
@@ -82,6 +84,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, s) => const ImageCreditsScreen(),
       ),
       GoRoute(
+        path: '/edit-profile',
+        builder: (c, s) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/account',
+        builder: (c, s) => const AccountDetailsScreen(),
+      ),
+      GoRoute(
+        path: '/help',
+        builder: (c, s) => const HelpSupportScreen(),
+      ),
+      GoRoute(
+        path: '/about',
+        builder: (c, s) => AboutScreen(onImageCredits: () => c.push('/credits')),
+      ),
+      GoRoute(
         path: '/notifications',
         builder: (c, s) => const InboxScreen(),
       ),
@@ -95,6 +113,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           tractorId: s.uri.queryParameters['tractor'],
           kind: s.uri.queryParameters['kind'] ?? 'SERVICING',
           note: s.uri.queryParameters['note'],
+        ),
+      ),
+      GoRoute(
+        path: '/bookings/:id/feedback',
+        builder: (c, s) => FeedbackScreen(
+          bookingId: s.pathParameters['id']!,
+          mechanicName: s.extra is String ? s.extra as String : null,
         ),
       ),
       GoRoute(
@@ -119,6 +144,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/tractors/:id/edit',
         builder: (c, s) => TractorFormScreen(tractorId: s.pathParameters['id']),
       ),
+      GoRoute(
+        path: '/tractors/:id/hours',
+        builder: (c, s) => HourHistoryScreen(tractorId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/hours',
+        builder: (c, s) => UpdateHoursScreen(tractorId: s.uri.queryParameters['tractor']),
+      ),
     ],
   );
   ref.onDispose(router.dispose);
@@ -131,10 +164,15 @@ class CustomerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brand =
-        ref.watch(publicConfigProvider).value?.brandName ?? 'TractorCare';
+        ref.watch(publicConfigProvider).value?.brandName ?? tr('TractorMitra');
+    final language = ref.watch(languageProvider);
     return MaterialApp.router(
       title: brand,
       debugShowCheckedModeBanner: false,
+      locale: language.locale,
+      supportedLocales: tcSupportedLocales,
+      localizationsDelegates: tcLocalizationsDelegates,
+      builder: (context, child) => LanguageScope(child: child),
       theme: buildTractorTheme(),
       routerConfig: ref.watch(routerProvider),
     );
@@ -171,33 +209,33 @@ class HomeShell extends StatelessWidget {
             }
             shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
           },
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home),
-              label: 'Home',
+              label: tr('Home'),
             ),
             NavigationDestination(
               icon: Icon(Icons.agriculture_outlined),
               selectedIcon: Icon(Icons.agriculture),
-              label: 'My tractors',
+              label: tr('My tractors'),
             ),
             // A plain tab like the others (it opens the booking form): no raised button floating over the bar.
             NavigationDestination(
               key: Key('nav-book'),
               icon: Icon(Icons.add_box_outlined),
-              label: 'Book',
-              tooltip: 'Book a service',
+              label: tr('Book'),
+              tooltip: tr('Book a service'),
             ),
             NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
               selectedIcon: Icon(Icons.receipt_long),
-              label: 'Bookings',
+              label: tr('Bookings'),
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),
               selectedIcon: Icon(Icons.person),
-              label: 'Profile',
+              label: tr('Profile'),
             ),
           ],
         ),

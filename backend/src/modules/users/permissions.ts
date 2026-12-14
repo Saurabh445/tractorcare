@@ -29,9 +29,12 @@ export const PERMISSION_DEFINITIONS = [
   { key: 'settlements.read', group: 'Money', description: 'View settlements' },
   { key: 'settlements.run', group: 'Money', description: 'Create, approve and mark settlements paid' },
   { key: 'reports.view', group: 'Reports', description: 'View the dashboard overview and reports' },
+  { key: 'usage.manage', group: 'Reports', description: 'Correct, withdraw or confirm tractor engine-hour readings' },
   { key: 'notifications.read', group: 'Messaging', description: 'View recommendations, customer messages and their delivery figures' },
   { key: 'notifications.send', group: 'Messaging', description: 'Write, schedule, send and cancel customer messages; draft recommendations' },
   { key: 'notifications.approve', group: 'Messaging', description: 'Approve recommendations and maintenance suggestions before they reach customers' },
+  { key: 'support.read', group: 'Support', description: 'View complaints and help requests from customers and mechanics' },
+  { key: 'support.manage', group: 'Support', description: 'Answer, resolve or close complaints and help requests' },
 ] as const satisfies readonly PermissionDefinition[];
 
 export type PermissionKey = (typeof PERMISSION_DEFINITIONS)[number]['key'];

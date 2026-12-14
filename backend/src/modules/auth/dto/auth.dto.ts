@@ -174,6 +174,7 @@ export class AuthUserDto {
     description: 'Mechanics only',
   })
   mechanicApprovalStatus!: string | null;
+  @ApiProperty({ enum: ['en', 'hi'], description: 'The language the person chose for the apps' }) preferredLanguage!: string;
   @ApiProperty({ type: [String], description: 'Admin permission keys; empty for customers and mechanics' })
   permissions!: string[];
 }

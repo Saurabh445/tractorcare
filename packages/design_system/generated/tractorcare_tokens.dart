@@ -4,26 +4,26 @@
 import 'package:flutter/painting.dart';
 
 abstract final class TcColors {
-  static const Color primary = Color(0xFF236B45);
+  static const Color primary = Color(0xFF174B32);
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color primaryHover = Color(0xFF1D5A3A);
-  static const Color primaryPressed = Color(0xFF174B32);
+  static const Color primaryHover = Color(0xFF123E29);
+  static const Color primaryPressed = Color(0xFF0D3020);
   static const Color primarySubtle = Color(0xFFE7F0E9);
   static const Color onPrimarySubtle = Color(0xFF174B32);
-  static const Color secondary = Color(0xFF174B32);
+  static const Color secondary = Color(0xFF236B45);
   static const Color onSecondary = Color(0xFFFFFFFF);
-  static const Color onSecondaryMuted = Color(0xFFC4DBC9);
+  static const Color onSecondaryMuted = Color(0xFFD5E7D9);
   static const Color leaf = Color(0xFF72A77A);
   static const Color accent = Color(0xFFF4B942);
   static const Color onAccent = Color(0xFF202820);
   static const Color accentSubtle = Color(0xFFFDF2D8);
   static const Color accentText = Color(0xFF8A5600);
-  static const Color background = Color(0xFFF3F4F2);
+  static const Color background = Color(0xFFF7F8F4);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color text = Color(0xFF1D2320);
   static const Color textMuted = Color(0xFF5C6560);
-  static const Color border = Color(0xFFE1E4E0);
-  static const Color borderStrong = Color(0xFFC3C8C2);
+  static const Color border = Color(0xFFE3E6DF);
+  static const Color borderStrong = Color(0xFFC5CBC2);
   static const Color success = Color(0xFF1B6B36);
   static const Color successSubtle = Color(0xFFDDF3E3);
   static const Color warning = Color(0xFF8A5600);
@@ -55,7 +55,8 @@ abstract final class TcSpace {
 abstract final class TcRadius {
   static const double sm = 4;
   static const double md = 8;
-  static const double lg = 10;
+  static const double lg = 12;
+  static const double xl = 16;
   static const double full = 9999;
 }
 

@@ -32,6 +32,7 @@ const detailInclude = {
   jobStatusHistories: { orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }] },
   attachments: { where: { kind: 'PHOTO' as const }, orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }], include: { file: { select: { uploadedBy: { select: { role: true } } } } } },
   bookingAssignments: { orderBy: { createdAt: 'asc' as const }, include: { mechanic: { select: { fullName: true } } } },
+  review: true,
 } satisfies Prisma.BookingInclude;
 
 type DetailRow = Prisma.BookingGetPayload<{ include: typeof detailInclude }>;
@@ -147,6 +148,7 @@ export class BookingViewService {
             fullName: row.currentMechanic.fullName,
             phone: showMechanicPhone ? row.currentMechanic.user.phone : null,
             ratingAvg: row.currentMechanic.ratingAvg.toString(),
+            ratingCount: row.currentMechanic.ratingCount,
             jobsCompleted: row.currentMechanic.jobsCompleted,
           }
         : null,
@@ -193,6 +195,13 @@ export class BookingViewService {
             inspectionStartedAt: iso(job.inspectionStartedAt),
             inspectionSummary: job.inspectionSummary,
             faultyComponents: Array.isArray(job.faultyComponents) ? job.faultyComponents : [],
+            inspectionChecklist: Array.isArray(job.inspectionChecklist) ? job.inspectionChecklist : [],
+            // Where the mechanic is, only while they are on the way and the point is recent (a phone that went quiet
+            // for 15 minutes is not shown as if it were live).
+            liveLocation:
+              row.status === BookingStatus.EN_ROUTE && job.liveAt && job.liveLat !== null && job.liveLng !== null && Date.now() - job.liveAt.getTime() < 15 * 60_000
+                ? { lat: job.liveLat, lng: job.liveLng, accuracyM: job.liveAccuracyM, at: job.liveAt.toISOString() }
+                : null,
             progress: job.jobActivities.map((a) => ({ id: a.id, note: a.description, at: a.occurredAt.toISOString() })),
           }
         : null,
@@ -271,6 +280,12 @@ export class BookingViewService {
       // What this viewer may add right now (the apps show only these buttons).
       photoPurposes: viewer.kind === 'mechanic' && row.currentMechanicId === viewer.mechanicId ? mechanicPhotoPurposes(row.status) : [],
       canAddPhotos: viewer.kind === 'customer' && customerCanAddPhotos(row.status),
+      // The owner's rating of the job. A hidden one is shown only to admins (and to the owner who wrote it).
+      review:
+        row.review && (row.review.status === 'VISIBLE' || viewer.kind !== 'mechanic')
+          ? { rating: row.review.rating, tags: row.review.tags, comment: row.review.comment, status: row.review.status, at: row.review.createdAt.toISOString() }
+          : null,
+      canReview: viewer.kind === 'customer' && row.status === BookingStatus.COMPLETED && row.currentMechanicId !== null && !row.review,
       timeline: row.jobStatusHistories.map((h) => ({ status: h.toStatus, at: h.createdAt.toISOString(), actorRole: h.actorRole, reason: h.reason })),
       cancellation: row.status === BookingStatus.CANCELLED ? { by: row.cancelledBy, reason: row.cancelReason, at: iso(row.cancelledAt) } : null,
       ...(viewer.kind === 'admin'

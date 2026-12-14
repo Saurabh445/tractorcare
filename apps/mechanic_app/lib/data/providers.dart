@@ -3,11 +3,13 @@ import 'package:tractor_core/tractor_core.dart';
 
 import 'models.dart';
 
-final profileProvider = FutureProvider.autoDispose<MechanicProfile>(
-  (ref) async => MechanicProfile.fromJson(
+final profileProvider = FutureProvider.autoDispose<MechanicProfile>((ref) async {
+  // Moving the working area in the location bar changes the profile on the server.
+  ref.watch(locationProvider.select((s) => s.epoch));
+  return MechanicProfile.fromJson(
     await ref.watch(apiClientProvider).getMap('mechanic/profile'),
-  ),
-);
+  );
+});
 
 final offersProvider = FutureProvider.autoDispose<List<Offer>>((ref) async {
   final list = await ref.watch(apiClientProvider).getList('mechanic/offers');

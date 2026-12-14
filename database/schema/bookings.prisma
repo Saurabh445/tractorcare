@@ -163,6 +163,11 @@ model JobRecord {
   arrivedAt               DateTime?          @map("arrived_at") @db.Timestamptz(6)
   arrivalLat              Float?             @map("arrival_lat")
   arrivalLng              Float?             @map("arrival_lng")
+  /// Where the mechanic is now, while on the way (latest point only; cleared on arrival).
+  liveLat                 Float?             @map("live_lat")
+  liveLng                 Float?             @map("live_lng")
+  liveAccuracyM           Float?             @map("live_accuracy_m")
+  liveAt                  DateTime?          @map("live_at") @db.Timestamptz(6)
   startedAt               DateTime?          @map("started_at") @db.Timestamptz(6)
   completedAt             DateTime?          @map("completed_at") @db.Timestamptz(6)
   engineHoursAtService    Decimal?           @map("engine_hours_at_service") @db.Decimal(9, 1)
@@ -182,6 +187,8 @@ model JobRecord {
   inspectionSummary       String?            @map("inspection_summary")
   /// The faulty parts found: a JSON array of { component, note }.
   faultyComponents        Json?              @map("faulty_components")
+  /// The inspection checklist: [{ item, result: OK | FIX | REPLACE, note? }], one entry per item looked at.
+  inspectionChecklist     Json?              @map("inspection_checklist")
   createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 

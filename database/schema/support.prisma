@@ -45,6 +45,8 @@ model Review {
   mechanicId String       @map("mechanic_id") @db.Uuid
   rating     Int
   comment    String?
+  /// Quick tags the owner tapped, e.g. "On time", "Fair price".
+  tags       String[]     @default([])
   status     ReviewStatus @default(VISIBLE)
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)

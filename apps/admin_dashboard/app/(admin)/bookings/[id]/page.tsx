@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { ConfirmDialog, ReasonDialog } from '@/components/dialogs';
 import { useAction, useCan } from '@/components/hooks';
+import { Icon } from '@/components/icons';
 import { Badge, Button, Card, DataTable, ErrorBox, KeyValues, Modal, Notice, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { bookingStatusLabel, bookingTone, dateTime, mapsUrl, rupees, statusTone, words } from '@/lib/format';
@@ -33,10 +34,10 @@ interface Detail {
   technicalSheet: TechnicalSheet | null;
   services: { id: string; name: string }[];
   customer: { id: string; fullName: string; phone: string | null };
-  mechanic: { id: string; fullName: string; phone: string | null; ratingAvg: string; jobsCompleted: number } | null;
+  mechanic: { id: string; fullName: string; phone: string | null; ratingAvg: string; ratingCount?: number; jobsCompleted: number } | null;
   quote: { status: string; subtotal: string; taxTotal: string; grandTotal: string; lines: Line[] } | null;
   parts: { id: string; name: string; quantity: string; unitPrice: string; lineTotal: string; source: string; status: string; flagReason: string | null }[];
-  job: { enRouteAt: string | null; arrivedAt: string | null; startedAt: string | null; completedAt: string | null; workSummary: string | null; engineHoursAtService: string | null; customerAckMethod: string | null; mechanicConfirmedAt: string | null; mechanicConfirmNote: string | null; inspectionStartedAt: string | null; inspectionSummary: string | null; faultyComponents: { component: string; note: string | null }[]; progress: { id: string; note: string; at: string }[] } | null;
+  job: { enRouteAt: string | null; arrivedAt: string | null; startedAt: string | null; completedAt: string | null; workSummary: string | null; engineHoursAtService: string | null; customerAckMethod: string | null; mechanicConfirmedAt: string | null; mechanicConfirmNote: string | null; inspectionStartedAt: string | null; inspectionSummary: string | null; faultyComponents: { component: string; note: string | null }[]; inspectionChecklist?: ChecklistEntry[]; liveLocation?: { lat: number; lng: number; accuracyM: number | null; at: string } | null; progress: { id: string; note: string; at: string }[] } | null;
   estimates: Estimate[];
   photos: BookingPhoto[];
   tracker: { stages: TrackerStage[]; currentKey: string | null; cancelled: boolean };
@@ -46,8 +47,27 @@ interface Detail {
   /** `manual`: an admin picks the mechanic and nothing is offered automatically, so "Search again" does not apply. */
   dispatchMode: 'manual' | 'automatic';
   cancellation: { by: string; reason: string | null; at: string } | null;
+  /** The owner's rating of the job, once given (a hidden one is still shown here, marked). */
+  review: Review | null;
   assignments: { id: string; mechanicName: string; status: string; offeredAt: string; respondedAt: string | null; rejectReason: string | null; assignedByAdmin: boolean }[];
 }
+interface ChecklistEntry { item: string; result: 'OK' | 'FIX' | 'REPLACE'; note: string | null }
+interface Review { rating: number; tags: string[]; comment: string | null; status: 'VISIBLE' | 'HIDDEN'; at: string }
+const CHECK_RESULT: Record<ChecklistEntry['result'], { label: string; tone: 'success' | 'warning' | 'brand' }> = { OK: { label: 'OK', tone: 'success' }, FIX: { label: 'Needs fixing', tone: 'warning' }, REPLACE: { label: 'Replace', tone: 'brand' } };
+const REVIEW_TAG: Record<string, string> = { ON_TIME: 'On time', EXPLAINED_WORK: 'Explained the work', FAIR_PRICE: 'Fair price', CLEAN_WORK: 'Clean work', POLITE: 'Polite' };
+
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 align-middle" role="img" aria-label={`Rated ${rating} of 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <svg key={i} viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill={i <= rating ? '#F2A600' : 'none'} stroke={i <= rating ? '#F2A600' : 'currentColor'} strokeWidth="1.8" className={i <= rating ? '' : 'text-text-muted'}>
+          <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" strokeLinejoin="round" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
 interface Assignable {
   id: string; fullName: string; phone: string | null; isAvailable: boolean; location: string | null; serviceAreas: { label: string; radiusKm: number }[];
   distanceKm: number | null; coversJobLocation: boolean | null; skills: string[]; activeJobs: number; jobsCompleted: number; ratingAvg: string; blocked: string | null; warnings: string[];
@@ -135,7 +155,7 @@ function AssignDialog({ id, current, onClose }: { id: string; current: string | 
                         <p className="text-xs text-text-muted">{[m.location, m.phone, `${m.activeJobs} active job${m.activeJobs === 1 ? '' : 's'}`, `${m.jobsCompleted} done`, Number(m.ratingAvg) > 0 ? `rated ${Number(m.ratingAvg).toFixed(1)}` : null].filter(Boolean).join(' · ')}</p>
                         {m.skills.length > 0 && <p className="text-xs text-text-muted">Skills: {m.skills.join(', ')}</p>}
                         {m.blocked && <p className="mt-1 text-xs font-medium text-danger">{m.blocked}</p>}
-                        {m.warnings.map((w) => <p key={w} className="mt-1 text-xs font-medium text-warning">⚠ {w}</p>)}
+                        {m.warnings.map((w) => <p key={w} className="mt-1 flex items-start gap-1 text-xs font-medium text-warning"><Icon name="alert" size={13} className="mt-px shrink-0" />{w}</p>)}
                       </div>
                     </div>
                   </label>
@@ -166,7 +186,7 @@ function TractorCard({ b }: { b: Detail }) {
           // eslint-disable-next-line @next/next/no-img-element
           <a href={`/api/bff${t.photoUrl}`} target="_blank" rel="noreferrer" className="shrink-0"><img src={`/api/bff${t.photoUrl}`} alt={`Photo of ${t.displayName} sent by the customer`} className="h-40 w-full rounded-md border border-border object-cover sm:w-56" /></a>
         ) : (
-          <div className="flex h-40 w-full shrink-0 items-center justify-center rounded-md border border-dashed border-border text-sm text-text-muted sm:w-56">The customer did not send a photo</div>
+          <div className="flex h-40 w-full shrink-0 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border-strong bg-background px-4 text-center text-sm text-text-muted sm:w-56"><Icon name="tractor" size={26} className="text-border-strong" />The customer did not send a photo</div>
         )}
         <div className="min-w-0 flex-1">
           <KeyValues items={[
@@ -217,6 +237,7 @@ export default function BookingDetailPage() {
   const cancel = useAction((reason: string) => api.post(`admin/bookings/${id}/cancel`, { reason }), inv);
   const override = useAction((reason: string) => api.post(`admin/bookings/${id}/complete-override`, { reason }), [...inv, 'invoices']);
   const redispatch = useAction(() => api.post<{ offered: number }>(`admin/bookings/${id}/redispatch`), inv);
+  const reviewStatus = useAction((status: 'VISIBLE' | 'HIDDEN') => api.post(`admin/bookings/${id}/review/status`, { status }), [...inv, 'mechanics', 'mechanic']);
 
   if (q.isPending) return <Spinner />;
   if (q.isError) return <ErrorBox error={q.error} retry={() => q.refetch()} />;
@@ -244,6 +265,7 @@ export default function BookingDetailPage() {
       })()}
       {b.status === 'REQUESTED' && <div className="mb-4"><Notice tone="info"><strong>New request.</strong> Check the customer, tractor and place below, then choose a mechanic.{canManage ? '' : ' You need the “manage bookings” permission to assign one.'}</Notice></div>}
       {['SEARCHING', 'UNASSIGNED'].includes(b.status) && <div className="mb-4"><Notice tone="warning">No mechanic has this job yet. Choose one to assign.</Notice></div>}
+      {b.status === 'EN_ROUTE' && <div className="mb-4"><Notice tone="info">{b.job?.liveLocation ? <>{b.mechanic?.fullName ?? 'The mechanic'} is on the way. Position shared {dateTime(b.job.liveLocation.at)}{mapsUrl(b.job.liveLocation.lat, b.job.liveLocation.lng) && <> · <a className="font-semibold text-primary hover:underline" href={mapsUrl(b.job.liveLocation.lat, b.job.liveLocation.lng)!} target="_blank" rel="noreferrer">See where they are</a></>}. The customer sees the same point on a map.</> : <>{b.mechanic?.fullName ?? 'The mechanic'} is on the way. Their phone has not shared a position in the last 15 minutes (the app must be open).</>}</Notice></div>}
       {b.status === 'ASSIGNED' && b.job && !b.job.mechanicConfirmedAt && <div className="mb-4"><Notice tone="info">Waiting for {b.mechanic?.fullName ?? 'the mechanic'} to call the customer and confirm the visit.</Notice></div>}
       {b.cancellation && <div className="mb-4"><Notice tone="danger">Cancelled by {words(b.cancellation.by)} on {dateTime(b.cancellation.at)}{b.cancellation.reason ? `: “${b.cancellation.reason}”` : '.'}</Notice></div>}
       {b.estimates.some((e) => e.status === 'SENT') && <div className="mb-4"><Notice tone="warning">{b.mechanic?.fullName ?? 'The mechanic'} sent the customer an estimate of <strong>{rupees(b.estimates.find((e) => e.status === 'SENT')!.grandTotal)}</strong>. Work is paused until the customer approves or declines it.</Notice></div>}
@@ -258,7 +280,7 @@ export default function BookingDetailPage() {
               ['When', <>{dateTime(b.scheduledStart)} <span className="text-text-muted">({b.timeSlot.label})</span></>],
               ['Where', <>{b.serviceAddress}{mapsUrl(b.serviceLat, b.serviceLng) && <> · <a className="text-primary hover:underline" href={mapsUrl(b.serviceLat, b.serviceLng)!} target="_blank" rel="noreferrer">Open in maps</a></>}</>],
               ['Customer', <><Link className="text-primary hover:underline" href={`/customers/${b.customer.id}`}>{b.customer.fullName}</Link>{b.customer.phone && <span className="text-text-muted"> · {b.customer.phone}</span>}</>],
-              ['Mechanic', b.mechanic ? <><Link className="text-primary hover:underline" href={`/mechanics/${b.mechanic.id}`}>{b.mechanic.fullName}</Link>{b.mechanic.phone && <span className="text-text-muted"> · {b.mechanic.phone}</span>}</> : 'Not assigned'],
+              ['Mechanic', b.mechanic ? <><Link className="text-primary hover:underline" href={`/mechanics/${b.mechanic.id}`}>{b.mechanic.fullName}</Link>{b.mechanic.phone && <span className="text-text-muted"> · {b.mechanic.phone}</span>}{(b.mechanic.ratingCount ?? 0) > 0 && <span className="text-text-muted"> · rated {Number(b.mechanic.ratingAvg).toFixed(1)} from {b.mechanic.ratingCount}</span>}</> : 'Not assigned'],
             ]} />
             {b.job && (
               <div className="mt-5 border-t border-border pt-4">
@@ -277,15 +299,45 @@ export default function BookingDetailPage() {
 
           {b.quote && <Card title={<>Agreed price <Badge tone={statusTone(b.quote.status)}>{words(b.quote.status)}</Badge></>}><LinesTable lines={b.quote.lines} /><p className="mt-3 text-right text-sm">Total <strong className="tabular-nums">{rupees(b.quote.grandTotal)}</strong></p></Card>}
 
-          {b.job && (b.job.inspectionStartedAt || b.job.inspectionSummary || b.job.faultyComponents.length > 0) && (
+          {b.review && (
+            <Card
+              title={<>Customer's rating {b.review.status === 'HIDDEN' && <Badge tone="neutral">Hidden</Badge>}</>}
+              action={canManage && (
+                <Button variant="secondary" small loading={reviewStatus.isPending} onClick={() => reviewStatus.mutate(b.review!.status === 'HIDDEN' ? 'VISIBLE' : 'HIDDEN')}>
+                  {b.review.status === 'HIDDEN' ? 'Show again' : 'Hide rating'}
+                </Button>
+              )}
+            >
+              <p className="flex items-center gap-2 text-sm"><Stars rating={b.review.rating} /> <strong>{b.review.rating} of 5</strong> <span className="text-text-muted">· {dateTime(b.review.at)}</span></p>
+              {b.review.tags.length > 0 && <p className="mt-2 flex flex-wrap gap-2">{b.review.tags.map((t) => <Badge key={t} tone="info">{REVIEW_TAG[t] ?? words(t)}</Badge>)}</p>}
+              {b.review.comment && <p className="mt-2 text-sm">“{b.review.comment}”</p>}
+              <p className="mt-2 text-xs text-text-muted">{b.review.status === 'HIDDEN' ? 'Hidden ratings do not count in the mechanic\'s average and the mechanic cannot see them.' : 'Counts in the mechanic\'s average. Hide it only if it is abusive or about the wrong job.'}</p>
+              {reviewStatus.error && <p className="mt-2 text-sm text-danger">{reviewStatus.error.message}</p>}
+            </Card>
+          )}
+
+          {b.job && (b.job.inspectionStartedAt || b.job.inspectionSummary || b.job.faultyComponents.length > 0 || (b.job.inspectionChecklist?.length ?? 0) > 0) && (
             <Card title="Inspection">
-              {b.job.inspectionSummary || b.job.faultyComponents.length > 0 ? (
+              {b.job.inspectionSummary || b.job.faultyComponents.length > 0 || (b.job.inspectionChecklist?.length ?? 0) > 0 ? (
                 <div className="space-y-3 text-sm">
                   {b.job.inspectionSummary && <p>{b.job.inspectionSummary}</p>}
                   {b.job.faultyComponents.length > 0 && (
                     <ul className="list-disc space-y-1 pl-5">
                       {b.job.faultyComponents.map((c, i) => <li key={i}><span className="font-medium">{c.component}</span>{c.note && <span className="text-text-muted"> · {c.note}</span>}</li>)}
                     </ul>
+                  )}
+                  {(b.job.inspectionChecklist?.length ?? 0) > 0 && (
+                    <div>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Checklist · {b.job.inspectionChecklist!.length} checked, {b.job.inspectionChecklist!.filter((c) => c.result !== 'OK').length} need work</p>
+                      <ul className="divide-y divide-border rounded border border-border">
+                        {[...b.job.inspectionChecklist!].sort((x, y) => Number(x.result === 'OK') - Number(y.result === 'OK')).map((c, i) => (
+                          <li key={i} className="flex items-center justify-between gap-3 px-3 py-2">
+                            <span>{c.item}{c.note && <span className="block text-xs text-text-muted">{c.note}</span>}</span>
+                            <Badge tone={CHECK_RESULT[c.result].tone}>{CHECK_RESULT[c.result].label}</Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
               ) : <p className="text-sm text-text-muted">The mechanic started inspecting {dateTime(b.job.inspectionStartedAt)} and has not written anything down yet.</p>}

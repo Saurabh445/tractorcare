@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,7 +67,7 @@ class NotificationBell extends ConsumerWidget {
     final unread = ref.watch(notificationsProvider).value?.unreadCount ?? 0;
     return IconButton(
       key: const Key('notification-bell'),
-      tooltip: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
+      tooltip: unread > 0 ? tr('Notifications, {unread} unread', {'unread': unread}) : tr('Notifications'),
       onPressed: onPressed,
       icon: Badge(isLabelVisible: unread > 0, label: Text(unread > 99 ? '99+' : '$unread'), child: const Icon(Icons.notifications_outlined)),
     );
@@ -145,9 +146,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final unread = feed.value?.unreadCount ?? 0;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         actions: [
-          if (unread > 0) TextButton(key: const Key('mark-all-read'), onPressed: () => markAllNotificationsRead(ref), child: const Text('Mark all read', style: TextStyle(color: TcColors.onPrimary))),
+          if (unread > 0) TextButton(key: const Key('mark-all-read'), onPressed: () => markAllNotificationsRead(ref), child: Text(tr('Mark all read'), style: TextStyle(color: TcColors.onPrimary))),
         ],
       ),
       body: AsyncView<NotificationFeed>(
@@ -159,7 +160,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             await ref.read(notificationsProvider.future);
           },
           child: data.items.isEmpty
-              ? ListView(children: const [SizedBox(height: 120), EmptyView(icon: Icons.notifications_none, title: 'Nothing yet', message: 'When something happens to a booking, you will see it here.')])
+              ? ListView(children: [SizedBox(height: 120), EmptyView(icon: Icons.notifications_none, title: tr('Nothing yet'), message: tr('When something happens to a booking, you will see it here.'))])
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(vertical: TcSpace.sm),
                   itemCount: data.items.length,

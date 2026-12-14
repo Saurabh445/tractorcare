@@ -5,7 +5,7 @@ import 'package:tractor_core/tractor_core.dart';
 
 import 'package:mechanic_app/features/job_detail_screen.dart';
 
-const _config = {'brandName': 'TractorCare', 'devMode': false, 'paymentsMode': 'simulated'};
+const _config = {'brandName': 'TractorMitra', 'devMode': false, 'paymentsMode': 'simulated'};
 
 /// A job as the mechanic gets it after the admin assigned it: the booking plus the customer's tractor profile.
 Map<String, Object?> _job({String status = 'INSPECTING', Map<String, Object?>? profile}) => {

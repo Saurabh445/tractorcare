@@ -46,9 +46,11 @@ model File {
   // back-relations
   attachments         Attachment[]
   photoOf             Mechanic[]             @relation("MechanicPhoto")
+  customerPhotoOf     Customer[]             @relation("CustomerPhoto")
   mechanicDocuments   MechanicDocument[]
   purchaseInvoiceFile PurchaseRecord[]       @relation("PurchaseInvoiceFile")
   tractorDocuments    TractorDocument[]
+  hourReadingPhotos   TractorHourReading[]   @relation("HourReadingPhoto")
   tractorModelImages  TractorModel[]         @relation("TractorModelImage")
   campaignImages      NotificationCampaign[] @relation("CampaignImage")
 

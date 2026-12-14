@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sharp = createRequire(join(root, 'package.json'))('sharp');
-const UA = 'TractorCareImageFetch/1.0 (openly licensed images; attribution recorded)';
+const UA = 'TractorMitraImageFetch/1.0 (openly licensed images; attribution recorded)';
 
 /** id -> [Commons file, what it shows, where it is used, output width, crop focus] */
 const IMAGES = {

@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { FileSensitivity } from '../../generated/prisma/client.js';
+import { FilesService } from '../files/files.service.js';
 import { localDate } from '../../common/business-time.js';
 import { money } from '../../common/money.js';
 import { Prisma, type MaintenanceTask } from '../../generated/prisma/client.js';
@@ -21,6 +23,7 @@ import {
   type TractorProfile,
   type VerificationView,
 } from './profile-types.js';
+import { correctReading, latestActive, readingView, recordReading } from './hour-readings.js';
 import { computeReminder, type LastService, type ReminderRule } from './reminders.js';
 
 const RANK: Record<Tier, number> = { EXACT: 3, FAMILY: 2, GROUP: 1, UNMATCHED: 0 };
@@ -69,6 +72,7 @@ export class IntelligenceService {
     private readonly tractors: TractorsService,
     private readonly settings: SettingsService,
     private readonly profiles: ProfilesService,
+    private readonly files: FilesService,
   ) {}
 
   // ------------------------------------------------------------------------------------------------------ profile
@@ -79,7 +83,7 @@ export class IntelligenceService {
     if (!t) throw new NotFoundException({ code: 'TRACTOR_NOT_FOUND', message: 'That tractor was not found.' });
     const [offset, readings, services, records] = await Promise.all([
       this.settings.getInteger('business.utc_offset_minutes'),
-      db.tractorHourReading.findMany({ where: { tractorId }, orderBy: { createdAt: 'desc' }, take: 30 }),
+      db.tractorHourReading.findMany({ where: { tractorId, status: 'ACTIVE' }, orderBy: [{ readingAt: 'desc' }, { createdAt: 'desc' }], take: 30 }),
       db.tractorServiceRecord.findMany({ where: { tractorId }, orderBy: [{ performedOn: 'desc' }, { createdAt: 'desc' }], take: 60 }),
       db.tractorServiceRecord.findMany({ where: { tractorId, task: { not: null } }, orderBy: [{ performedOn: 'desc' }, { createdAt: 'desc' }], select: { task: true, performedOn: true, engineHours: true } }),
     ]);
@@ -109,7 +113,7 @@ export class IntelligenceService {
       },
       overview: model ? { ...model, photos: t.tractorDocuments.map((d) => fileUrl(d.fileId)!) } : null,
       history: {
-        hours: readings.map((r) => ({ hours: Number(r.hours), source: r.source, at: r.createdAt.toISOString() })),
+        hours: readings.map((r) => ({ hours: Number(r.hours), source: r.source, at: r.readingAt.toISOString() })),
         services: services.map((s) => ({ id: s.id, task: s.task, description: s.description, partNumber: s.partNumber, sparePartId: s.sparePartId, performedOn: dateOnly(s.performedOn), engineHours: num(s.engineHours), bookingId: s.bookingId })),
       },
     };
@@ -329,30 +333,78 @@ export class IntelligenceService {
   // -------------------------------------------------------------------------------------------------------- hours
 
   /**
-   * Records a meter reading. The meter cannot run backwards: a lower figure than the last one recorded is refused, because it
-   * is far more likely a typing mistake than a fact (an admin can correct a wrong entry from the dashboard).
+   * The owner gives the hours on the meter now. The rules (never lower, confirm an unusual rise, a repeat submission saves
+   * nothing new) live in hour-readings.ts. A wrong reading is fixed with [customerCorrectsHours], never overwritten.
    */
-  async recordHours(db: DbClient, input: { tractorId: string; hours: number; source: 'CUSTOMER' | 'MECHANIC' | 'ADMIN'; userId: string; bookingId?: string | null }): Promise<{ hours: number; updatedAt: string }> {
-    const t = await db.tractor.findUnique({ where: { id: input.tractorId }, select: { engineHours: true, engineHoursUpdatedAt: true } });
-    if (!t) throw new NotFoundException({ code: 'TRACTOR_NOT_FOUND', message: 'That tractor was not found.' });
-    const hours = money(input.hours);
-    if (hours.lt(t.engineHours) && input.source !== 'ADMIN') {
-      throw new UnprocessableEntityException({ code: 'ENGINE_HOURS_LOWER', message: `The meter cannot read less than the last recorded ${t.engineHours.toString()} hours.` });
-    }
-    const now = new Date();
-    await db.tractor.update({ where: { id: input.tractorId }, data: { engineHours: hours, engineHoursUpdatedAt: now } });
-    await db.tractorHourReading.create({ data: { tractorId: input.tractorId, hours, source: input.source, recordedById: input.userId, bookingId: input.bookingId ?? null } });
-    return { hours: Number(hours), updatedAt: now.toISOString() };
-  }
-
-  async customerRecordsHours(auth: AuthContext, tractorId: string, hours: number, meta: RequestMeta) {
+  async customerRecordsHours(auth: AuthContext, tractorId: string, dto: { hours: number; clientRef?: string; confirm?: boolean }, meta: RequestMeta) {
     await this.ownTractor(auth, tractorId);
     const result = await this.prisma.$transaction(async (tx) => {
-      const r = await this.recordHours(tx, { tractorId, hours, source: 'CUSTOMER', userId: auth.userId });
-      await this.audit.record(tx, { actor: auth, meta, action: 'tractor.hours_recorded', entityType: 'tractor', entityId: tractorId, after: { hours, by: 'customer' } });
+      const r = await recordReading(tx, { tractorId, hours: dto.hours, source: 'CUSTOMER', origin: 'UPDATE', userId: auth.userId, clientRef: dto.clientRef ?? null, confirmed: dto.confirm });
+      if (!r.duplicate) {
+        await this.audit.record(tx, { actor: auth, meta, action: 'tractor.hours_recorded', entityType: 'tractor', entityId: tractorId, after: { hours: dto.hours, by: 'customer', readingId: r.reading.id, flagged: r.flagged } });
+      }
       return r;
     });
-    return { ...result, profile: await this.profileForTractor(this.prisma, tractorId) };
+    return {
+      hours: Number(result.reading.hours),
+      updatedAt: result.reading.readingAt.toISOString(),
+      duplicate: result.duplicate,
+      flagged: result.flagged,
+      reading: readingView(result.reading),
+      profile: await this.profileForTractor(this.prisma, tractorId),
+    };
+  }
+
+  /** Every reading of the owner's tractor, newest first, including corrected and withdrawn ones (marked as such). */
+  async customerHourHistory(auth: AuthContext, tractorId: string, page = 1, pageSize = 50) {
+    await this.ownTractor(auth, tractorId);
+    const [t, total, rows, latest] = await Promise.all([
+      this.prisma.tractor.findUniqueOrThrow({ where: { id: tractorId }, select: { engineHours: true, engineHoursUpdatedAt: true } }),
+      this.prisma.tractorHourReading.count({ where: { tractorId } }),
+      this.prisma.tractorHourReading.findMany({ where: { tractorId }, orderBy: [{ readingAt: 'desc' }, { createdAt: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
+      latestActive(this.prisma, tractorId),
+    ]);
+    const hasHours = t.engineHoursUpdatedAt !== null || t.engineHours.gt(0);
+    return {
+      current: hasHours ? { hours: Number(t.engineHours), updatedAt: t.engineHoursUpdatedAt?.toISOString() ?? null } : null,
+      // The app offers "correct" only on this one: the latest counted reading, when the owner (not a mechanic) gave it.
+      correctableReadingId: latest && latest.source !== 'MECHANIC' ? latest.id : null,
+      items: rows.map(readingView),
+      page,
+      pageSize,
+      total,
+    };
+  }
+
+  async customerCorrectsHours(auth: AuthContext, tractorId: string, readingId: string, dto: { hours: number; reason: string }, meta: RequestMeta) {
+    await this.ownTractor(auth, tractorId);
+    const customer = await this.profiles.customerOf(auth.userId);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const owned = await tx.tractorHourReading.findFirst({ where: { id: readingId, tractorId }, select: { id: true } });
+      if (!owned) throw new NotFoundException({ code: 'READING_NOT_FOUND', message: 'That reading was not found.' });
+      const r = await correctReading(tx, { readingId, hours: dto.hours, reason: dto.reason, userId: auth.userId, by: 'CUSTOMER', customerId: customer.id });
+      await this.audit.record(tx, { actor: auth, meta, action: 'tractor.hours_corrected', entityType: 'tractor', entityId: tractorId, before: { readingId, hours: Number(r.wrong.hours) }, after: { readingId: r.correction.id, hours: dto.hours, reason: dto.reason } });
+      return r;
+    });
+    return { correction: readingView(result.correction), history: await this.customerHourHistory(auth, tractorId) };
+  }
+
+  /**
+   * The owner adds a photo of the meter to a reading they gave, in case the figure is ever questioned. One photo per
+   * reading, never replaced: it is evidence, like a booking photo. The file is private (the owner and admins see it).
+   */
+  async customerAddsMeterPhoto(auth: AuthContext, tractorId: string, readingId: string, body: unknown, originalName: string | undefined, meta: RequestMeta) {
+    await this.ownTractor(auth, tractorId);
+    const reading = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.tractorHourReading.findFirst({ where: { id: readingId, tractorId } });
+      if (!r || r.recordedById !== auth.userId) throw new NotFoundException({ code: 'READING_NOT_FOUND', message: 'That reading was not found.' });
+      if (r.photoFileId) throw new ConflictException({ code: 'METER_PHOTO_EXISTS', message: 'This reading already has a photo of the meter.' });
+      const file = await this.files.saveImage(tx, auth, body, originalName, FileSensitivity.PRIVATE);
+      const updated = await tx.tractorHourReading.update({ where: { id: r.id }, data: { photoFileId: file.id } });
+      await this.audit.record(tx, { actor: auth, meta, action: 'tractor.hours_photo_added', entityType: 'tractor', entityId: tractorId, after: { readingId, fileId: file.id, sizeBytes: file.sizeBytes } });
+      return updated;
+    });
+    return { reading: readingView(reading) };
   }
 
   // ------------------------------------------------------------------------------------------------ customer access
@@ -381,9 +433,11 @@ export class IntelligenceService {
   async mechanicRecordsHours(auth: AuthContext, bookingId: string, hours: number, meta: RequestMeta) {
     const result = await this.prisma.$transaction(async (tx) => {
       const booking = await this.myLiveJob(tx, auth, bookingId);
-      const r = await this.recordHours(tx, { tractorId: booking.tractorId, hours, source: 'MECHANIC', userId: auth.userId, bookingId });
-      await this.audit.record(tx, { actor: auth, meta, action: 'tractor.hours_recorded', entityType: 'booking', entityId: bookingId, after: { hours, by: 'mechanic', tractorId: booking.tractorId } });
-      return { booking, ...r };
+      const r = await recordReading(tx, { tractorId: booking.tractorId, hours, source: 'MECHANIC', origin: 'UPDATE', userId: auth.userId, bookingId });
+      if (!r.duplicate) {
+        await this.audit.record(tx, { actor: auth, meta, action: 'tractor.hours_recorded', entityType: 'booking', entityId: bookingId, after: { hours, by: 'mechanic', tractorId: booking.tractorId, readingId: r.reading.id, flagged: r.flagged } });
+      }
+      return { booking, hours: Number(r.reading.hours), updatedAt: r.reading.readingAt.toISOString() };
     });
     return { hours: result.hours, updatedAt: result.updatedAt, profile: await this.profileForTractor(this.prisma, result.booking.tractorId) };
   }
@@ -428,8 +482,7 @@ export class IntelligenceService {
     let hours: Prisma.Decimal = tractor.engineHours;
     if (job.engineHoursAtService && job.engineHoursAtService.gt(tractor.engineHours)) {
       hours = job.engineHoursAtService;
-      await db.tractorHourReading.create({ data: { tractorId: booking.tractorId, hours, source: 'MECHANIC', recordedById: userId, bookingId: booking.id } });
-      await db.tractor.update({ where: { id: booking.tractorId }, data: { engineHours: hours, engineHoursUpdatedAt: new Date() } });
+      await recordReading(db, { tractorId: booking.tractorId, hours: Number(hours), source: 'MECHANIC', origin: 'SERVICE', userId, bookingId: booking.id });
     }
     const used = await db.partsUsage.findMany({ where: { jobRecordId: job.id, status: 'INSTALLED' }, include: { sparePart: { include: { filterEntry: { select: { category: true } } } } } });
     const already = await db.tractorServiceRecord.findMany({ where: { bookingId: booking.id }, select: { description: true, partNumber: true } });

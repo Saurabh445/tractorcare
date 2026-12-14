@@ -7,7 +7,7 @@ import { useCan } from '@/components/hooks';
 import { Icon } from '@/components/icons';
 import { useDebounced } from '@/components/intelligence';
 import { BasisBadge, PhonePreview } from '@/components/messaging';
-import { Badge, Button, Card, Field, Input, Notice, Select, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, Card, Field, Input, Modal, Notice, Select, Spinner, Textarea } from '@/components/ui';
 import { api, ApiError, qs } from '@/lib/api';
 import { TASK_LABELS } from '@/lib/intelligence';
 import {
@@ -26,6 +26,7 @@ import {
   type CampaignKind,
   type CatalogueTree,
   type CustomerHit,
+  type MessageTemplate,
   type PartHit,
   type Priority,
   type TractorRow,
@@ -39,6 +40,12 @@ export interface EditorSeed {
   /** Pre-chosen tractor (from the Tractors page). */
   tractor?: Picked | null;
   customer?: Picked | null;
+  /** Pre-chosen tractors (from the usage analytics selection): can be thousands. */
+  tractors?: Picked[];
+  /** Where the pre-chosen tractors came from, shown above the form. */
+  source?: string | null;
+  /** A standard template to start from. */
+  template?: MessageTemplate | null;
 }
 
 const toLocalInput = (iso: string | null | undefined): string => {
@@ -65,9 +72,9 @@ function Section({ step, title, hint, children }: { step: number; title: string;
 }
 
 const Chip = ({ label, sub, onRemove }: { label: string; sub?: string | null; onRemove: () => void }) => (
-  <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-3 pr-1 text-sm">
+  <span className="inline-flex items-center gap-2 rounded-md border border-border bg-background py-1 pl-3 pr-1 text-sm">
     <span>{label}{sub && <span className="text-text-muted"> · {sub}</span>}</span>
-    <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="rounded-full px-1.5 text-text-muted hover:bg-border hover:text-text">✕</button>
+    <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="flex h-6 w-6 items-center justify-center rounded text-text-muted hover:bg-border hover:text-text"><Icon name="x" size={14} /></button>
   </span>
 );
 
@@ -79,24 +86,27 @@ export function CampaignEditor({ existing, seed }: { existing?: Campaign & { aud
   const kind: CampaignKind = existing?.kind ?? seed?.kind ?? 'CUSTOM';
   const rec = kind === 'RECOMMENDATION';
   const a = existing?.audience ?? {};
+  const tpl = existing ? null : (seed?.template ?? null);
 
-  const [category, setCategory] = useState(existing?.category ?? (rec ? 'MAINTENANCE' : 'ANNOUNCEMENT'));
-  const [priority, setPriority] = useState<Priority>(existing?.priority ?? 'NORMAL');
-  const [title, setTitle] = useState(existing?.title ?? '');
-  const [body, setBody] = useState(existing?.body ?? '');
-  const [action, setAction] = useState<Action>(existing?.action ?? (rec ? 'BOOK_SERVICE' : 'NONE'));
+  const [category, setCategory] = useState(existing?.category ?? tpl?.category ?? (rec ? 'MAINTENANCE' : 'ANNOUNCEMENT'));
+  const [priority, setPriority] = useState<Priority>(existing?.priority ?? tpl?.priority ?? 'NORMAL');
+  const [title, setTitle] = useState(existing?.title ?? tpl?.title ?? '');
+  const [body, setBody] = useState(existing?.body ?? tpl?.body ?? '');
+  const [action, setAction] = useState<Action>(existing?.action ?? tpl?.action ?? (rec ? 'BOOK_SERVICE' : 'NONE'));
   const [actionLabel, setActionLabel] = useState(existing?.actionLabel ?? '');
-  const [requestKind, setRequestKind] = useState(existing?.actionData?.requestKind ?? 'SERVICING');
-  const [basis, setBasis] = useState<Basis>(existing?.basis ?? 'MANUAL');
+  const [requestKind, setRequestKind] = useState(existing?.actionData?.requestKind ?? tpl?.requestKind ?? 'SERVICING');
+  const [basis, setBasis] = useState<Basis>(existing?.basis ?? tpl?.basis ?? 'MANUAL');
   const [promo, setPromo] = useState(existing?.isPromotional ?? false);
-  const [task, setTask] = useState(existing?.maintenanceTask ?? '');
-  const [onlyDue, setOnlyDue] = useState(existing?.onlyWhenDue ?? false);
+  const [task, setTask] = useState(existing?.maintenanceTask ?? tpl?.maintenanceTask ?? '');
+  const [onlyDue, setOnlyDue] = useState(existing?.onlyWhenDue ?? tpl?.onlyWhenDue ?? false);
+  const [confirming, setConfirming] = useState(false);
+  const sending = useRef(false);
   const [part, setPart] = useState<{ id: string; name: string; partNumber: string | null; verified: boolean } | null>(existing?.sparePart ?? null);
 
-  const initialMode: Mode = a.tractorIds?.length || seed?.tractor ? 'tractors' : a.customerIds?.length || seed?.customer ? 'customers' : a.brandIds?.length || a.modelIds?.length || a.variantIds?.length || a.hpMin != null || a.hpMax != null || a.yearFrom != null || a.yearTo != null ? 'group' : a.allCustomers ? 'all' : rec ? 'group' : 'customers';
+  const initialMode: Mode = a.tractorIds?.length || seed?.tractor || seed?.tractors?.length ? 'tractors' : a.customerIds?.length || seed?.customer ? 'customers' : a.brandIds?.length || a.modelIds?.length || a.variantIds?.length || a.hpMin != null || a.hpMax != null || a.yearFrom != null || a.yearTo != null ? 'group' : a.allCustomers ? 'all' : rec ? 'group' : 'customers';
   const [mode, setMode] = useState<Mode>(initialMode);
   const [customers, setCustomers] = useState<Picked[]>(existing?.audienceNames?.customers.map((c) => ({ id: c.id, name: c.name, sub: c.phone })) ?? (seed?.customer ? [seed.customer] : []));
-  const [tractors, setTractors] = useState<Picked[]>(existing?.audienceNames?.tractors.map((t) => ({ id: t.id, name: t.name, sub: t.customer })) ?? (seed?.tractor ? [seed.tractor] : []));
+  const [tractors, setTractors] = useState<Picked[]>(existing?.audienceNames?.tractors.map((t) => ({ id: t.id, name: t.name, sub: t.customer })) ?? (seed?.tractors?.length ? seed.tractors : seed?.tractor ? [seed.tractor] : []));
   const [brandId, setBrandId] = useState(a.brandIds?.[0] ?? '');
   const [modelId, setModelId] = useState(a.modelIds?.[0] ?? '');
   const [variantId, setVariantId] = useState(a.variantIds?.[0] ?? '');
@@ -182,6 +192,8 @@ export function CampaignEditor({ existing, seed }: { existing?: Campaign & { aud
   }
 
   async function save(then: 'stay' | 'send') {
+    if (sending.current) return;
+    sending.current = true;
     setError(null);
     setBusy(then === 'send' ? 'send' : 'save');
     try {
@@ -194,6 +206,8 @@ export function CampaignEditor({ existing, seed }: { existing?: Campaign & { aud
     } catch (e) {
       setError(e instanceof ApiError || e instanceof Error ? e.message : 'Could not save.');
       setBusy(null);
+      sending.current = false;
+      setConfirming(false);
     }
   }
 
@@ -205,6 +219,13 @@ export function CampaignEditor({ existing, seed }: { existing?: Campaign & { aud
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-5">
+        {(tpl || seed?.source) && (
+          <div className="rounded-lg border border-primary/25 bg-primary-subtle/50 px-4 py-3 text-sm" data-testid="editor-origin">
+            {seed?.source && <p><strong>{tractors.length.toLocaleString('en-IN')} tractor{tractors.length === 1 ? '' : 's'}</strong> chosen in {seed.source}. Everything else works as for any message: check who receives it, then confirm.</p>}
+            {tpl && <p className={seed?.source ? 'mt-1' : ''}>Started from the standard template <strong>{tpl.name}</strong>. Edit anything before sending.</p>}
+            {tpl?.todo && <p className="mt-1 font-semibold text-on-primary-subtle">To do: {tpl.todo}</p>}
+          </div>
+        )}
         {rec && (
           <Notice tone="info">
             A recommendation is advice about the customer's tractor. It reaches only tractors it suits (a part only the models it is listed for; a maintenance job only models that have a rule for it), it is labelled with where its advice comes from, and an admin with approval rights must approve it before it is sent.
@@ -322,11 +343,30 @@ export function CampaignEditor({ existing, seed }: { existing?: Campaign & { aud
           <Button type="button" variant="secondary" onClick={() => router.back()}>Back</Button>
           <Button type="button" variant="secondary" disabled={!ready || busy !== null} onClick={() => save('stay')}>{busy === 'save' ? 'Saving…' : existing && existing.status !== 'DRAFT' ? 'Save changes' : 'Save draft'}</Button>
           {(!existing || existing.status === 'DRAFT') && (
-            <Button type="button" variant="brand" disabled={!ready || busy !== null || (when === 'later' && !at)} onClick={() => save('send')}><Icon name="send" size={15} />{busy === 'send' ? 'Working…' : sendLabel}</Button>
+            <Button type="button" variant="brand" disabled={!ready || busy !== null || (when === 'later' && !at)} onClick={() => setConfirming(true)}><Icon name="send" size={15} />{busy === 'send' ? 'Working…' : sendLabel}</Button>
           )}
         </div>
         {rec && canApprove && (!existing || existing.status === 'DRAFT') && <p className="text-right text-xs text-text-muted">You can approve it yourself on the next page.</p>}
       </div>
+
+      {confirming && (
+        <ConfirmSend
+          rec={rec}
+          preview={preview.data}
+          previewLoading={preview.isFetching}
+          mode={mode}
+          chosenTractors={mode === 'tractors' ? tractors.length : null}
+          typeLabel={`${rec ? 'Recommendation' : 'Custom message'} · ${CATEGORY_LABEL[category] ?? category}${tpl ? ` · template “${tpl.name}”` : ''}`}
+          priority={PRIORITY_LABEL[priority]}
+          when={when === 'later' && at ? `${new Date(at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}${repeat ? `, then every ${every} days` : ''}` : rec ? 'As soon as it is approved' : 'Now'}
+          title={title}
+          busy={busy === 'send'}
+          error={error}
+          sendLabel={sendLabel}
+          onCancel={() => { setConfirming(false); setError(null); }}
+          onConfirm={() => save('send')}
+        />
+      )}
 
       <aside className="xl:sticky xl:top-6 xl:self-start">
         <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wide text-text-muted">Preview in the customer app</p>
@@ -334,6 +374,65 @@ export function CampaignEditor({ existing, seed }: { existing?: Campaign & { aud
         <p className="mt-3 text-center text-xs text-text-muted">Example: {sample.customer.split(' ')[0]}, {sample.tractor}.</p>
       </aside>
     </div>
+  );
+}
+
+/**
+ * The last check before anything is sent: how many tractors were chosen, how many distinct people receive it (a custom
+ * message reaches each customer once however many of their tractors were chosen; a recommendation is about each tractor),
+ * who is left out and why, and a list of the first recipients. The counts come from the server, the same code that sends.
+ */
+function ConfirmSend(p: { rec: boolean; preview?: AudiencePreview; previewLoading: boolean; mode: Mode; chosenTractors: number | null; typeLabel: string; priority: string; when: string; title: string; busy: boolean; error: string | null; sendLabel: string; onCancel: () => void; onConfirm: () => void }) {
+  const d = p.preview;
+  const notSent = d ? d.total - d.send : 0;
+  const rows: [string, ReactNode][] = d ? [
+    ...(p.chosenTractors !== null ? ([['Selected tractors', p.chosenTractors.toLocaleString('en-IN')]] as [string, ReactNode][]) : d.tractors !== undefined ? ([['Tractors covered', d.tractors.toLocaleString('en-IN')]] as [string, ReactNode][]) : []),
+    ['Unique customers', <strong key="c">{(d.customers ?? 0).toLocaleString('en-IN')}</strong>],
+    [p.rec ? 'Recommendations to send (one per suitable tractor)' : 'Messages to send (one per customer)', <strong key="s">{d.send.toLocaleString('en-IN')}</strong>],
+    ...(notSent > 0 ? ([['Left out', [d.incompatible && `${d.incompatible} not compatible`, d.notDue && `${d.notDue} not due`, d.optedOut && `${d.optedOut} switched these off`].filter(Boolean).join(', ')]] as [string, ReactNode][]) : []),
+    ['Notification type', p.typeLabel],
+    ['Priority', p.priority],
+    ['When', p.when],
+  ] : [];
+  const dupNote = d && !p.rec && p.chosenTractors !== null && d.customers !== undefined && d.customers < p.chosenTractors
+    ? `Some customers own more than one of the chosen tractors: each receives one message, not one per tractor. For them {tractor} reads "your tractor".`
+    : d && p.rec && d.customers !== undefined && d.send > d.customers
+      ? 'Some customers own more than one chosen tractor: each tractor gets its own recommendation, with its own hours and due point.'
+      : null;
+  return (
+    <Modal title={p.rec ? 'Check and submit for approval' : 'Check and send'} onClose={p.onCancel} wide>
+      {!d || p.previewLoading ? <Spinner label="Counting the recipients…" /> : d.tooMany ? (
+        <Notice tone="danger">That reaches more than {d.max.toLocaleString('en-IN')}. Narrow it down.</Notice>
+      ) : (
+        <div className="space-y-4 text-sm" data-testid="confirm-send">
+          <p className="font-semibold">“{p.title}”</p>
+          <dl className="grid grid-cols-[minmax(0,15rem)_1fr] gap-x-4 gap-y-2 rounded-lg border border-border bg-background p-3">
+            {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-text-muted">{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+          {dupNote && <Notice tone="info">{dupNote}</Notice>}
+          {d.send === 0 && <Notice tone="warning">Nobody would receive it. Change who receives it, or what it is based on.</Notice>}
+          {d.sample.length > 0 && (
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Recipients{d.total > d.sample.length ? ` (first ${d.sample.length} of ${d.total.toLocaleString('en-IN')})` : ''}</p>
+              <ul className="max-h-56 divide-y divide-border overflow-y-auto rounded-md border border-border" data-testid="confirm-recipients">
+                {d.sample.map((s) => (
+                  <li key={`${s.customerId}-${s.tractor?.id ?? ''}`} className="flex items-center justify-between gap-3 px-3 py-1.5">
+                    <span>{s.customerName}{s.tractor && <span className="text-text-muted"> · {s.tractor.name}{s.tractor.registration ? ` · ${s.tractor.registration}` : ''}</span>}</span>
+                    {s.outcome === 'SEND' ? <Badge tone="success">Receives</Badge> : <span className="text-xs text-text-muted">{s.note}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {p.rec && <p className="text-xs text-text-muted">A recommendation is checked by an admin with approval rights before it reaches anyone.</p>}
+          {p.error && <Notice tone="danger">{p.error}</Notice>}
+        </div>
+      )}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={p.onCancel} disabled={p.busy}>Back to the message</Button>
+        <Button variant="brand" loading={p.busy} disabled={!d || p.previewLoading || d.tooMany || d.send === 0} onClick={p.onConfirm} data-testid="confirm-send-button"><Icon name="send" size={15} />{p.sendLabel}</Button>
+      </div>
+    </Modal>
   );
 }
 
@@ -350,6 +449,8 @@ function AudienceSummary({ q, rec }: { q: ReturnType<typeof useQuery<AudiencePre
         {d.total !== d.send && <span className="text-text-muted"> (of {d.total} matching)</span>}
       </p>
       <div className="mt-1 flex flex-wrap gap-1.5">
+        {d.customers !== undefined && <Badge tone="info">{d.customers} unique customer{d.customers === 1 ? '' : 's'}</Badge>}
+        {d.tractors !== undefined && d.tractors > 0 && <Badge tone="neutral">{d.tractors} tractor{d.tractors === 1 ? '' : 's'} covered</Badge>}
         {d.incompatible > 0 && <Badge tone="warning">{d.incompatible} not compatible</Badge>}
         {d.notDue > 0 && <Badge tone="neutral">{d.notDue} not due</Badge>}
         {d.optedOut > 0 && <Badge tone="neutral">{d.optedOut} switched these off</Badge>}
@@ -398,13 +499,29 @@ function CustomerPicker({ picked, onChange }: { picked: Picked[]; onChange: (p: 
   );
 }
 
+const CHIPS_SHOWN = 24;
+
 function TractorPicker({ picked, onChange }: { picked: Picked[]; onChange: (p: Picked[]) => void }) {
   const [text, setText] = useState('');
+  const [all, setAll] = useState(false);
   const q = useDebounced(text);
   const hits = useQuery({ queryKey: ['msg-tractor-hits', q], queryFn: () => api.get<{ items: TractorRow[] }>(`admin/messaging/tractors${qs({ q })}`), enabled: q.length >= 2 });
+  // A selection from usage analytics can be thousands: show the first few, the rest on request.
+  const shown = all ? picked : picked.slice(0, CHIPS_SHOWN);
   return (
     <div className="space-y-3">
-      {picked.length > 0 && <div className="flex flex-wrap gap-2">{picked.map((t) => <Chip key={t.id} label={t.name} sub={t.sub} onRemove={() => onChange(picked.filter((x) => x.id !== t.id))} />)}</div>}
+      {picked.length > 0 && (
+        <div>
+          <div className="flex flex-wrap gap-2" data-testid="picked-tractors">{shown.map((t) => <Chip key={t.id} label={t.name} sub={t.sub} onRemove={() => onChange(picked.filter((x) => x.id !== t.id))} />)}</div>
+          {picked.length > CHIPS_SHOWN && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              {!all && <span className="text-text-muted">and {(picked.length - CHIPS_SHOWN).toLocaleString('en-IN')} more</span>}
+              <Button type="button" small variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : 'Show all'}</Button>
+              <Button type="button" small variant="ghost" onClick={() => onChange([])}>Remove all</Button>
+            </div>
+          )}
+        </div>
+      )}
       <Field label="Find a tractor" hint="Or use the Tractors tab to filter by brand, model, horsepower and year, and see each one's full profile.">{(id) => <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="Owner's name, phone or registration" />}</Field>
       {hits.data && (
         <ul className="divide-y divide-border rounded-md border border-border">

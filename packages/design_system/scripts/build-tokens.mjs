@@ -47,7 +47,7 @@ const TEXT_PAIRS = [
   ['success', 'surface'], ['success', 'successSubtle'],
   ['warning', 'surface'], ['warning', 'warningSubtle'],
   ['danger', 'surface'], ['danger', 'dangerSubtle'],
-  ['onSecondary', 'secondary'], ['onSecondaryMuted', 'secondary'], ['accent', 'secondary'],
+  ['onSecondary', 'secondary'], ['onSecondaryMuted', 'secondary'],
   ['onAccent', 'accent'], ['accentText', 'surface'], ['accentText', 'background'], ['accentText', 'accentSubtle'], ['text', 'accentSubtle'],
 ];
 const AA_NORMAL_TEXT = 4.5;
@@ -56,6 +56,14 @@ const contrastReport = TEXT_PAIRS.map(([fg, bg]) => {
   if (ratio < AA_NORMAL_TEXT) problems.push(`contrast ${fg} on ${bg} is ${ratio.toFixed(2)}:1, below WCAG AA ${AA_NORMAL_TEXT}:1`);
   return { fg, bg, ratio };
 });
+
+/** Colours drawn as shapes, not text (the yellow live marker and unread dots): WCAG 1.4.11 asks for 3:1. */
+const GRAPHIC_PAIRS = [['accent', 'secondary'], ['brand', 'background'], ['primary', 'background']];
+const AA_GRAPHICS = 3;
+for (const [fg, bg] of GRAPHIC_PAIRS) {
+  const ratio = contrast(colors[fg], colors[bg]);
+  if (ratio < AA_GRAPHICS) problems.push(`contrast of graphic ${fg} on ${bg} is ${ratio.toFixed(2)}:1, below WCAG ${AA_GRAPHICS}:1`);
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // generators

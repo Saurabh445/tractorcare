@@ -21,7 +21,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
     final list = ref.watch(bookingsProvider(_scope));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My bookings'),
+        title: Text(tr('My bookings')),
         actions: [
           NotificationBell(onPressed: () => context.push('/notifications')),
         ],
@@ -38,9 +38,9 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'active', label: Text('Active')),
-                  ButtonSegment(value: 'history', label: Text('Past')),
+                segments: [
+                  ButtonSegment(value: 'active', label: Text(tr('Active'))),
+                  ButtonSegment(value: 'history', label: Text(tr('Past'))),
                 ],
                 selected: {_scope},
                 onSelectionChanged: (s) => setState(() => _scope = s.first),
@@ -64,11 +64,11 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                             child: EmptyView(
                               icon: Icons.receipt_long_outlined,
                               title: _scope == 'active'
-                                  ? 'No active bookings'
-                                  : 'No past bookings yet',
+                                  ? tr('No active bookings')
+                                  : tr('No past bookings yet'),
                               message: _scope == 'active'
-                                  ? 'Book a service from the Home tab.'
-                                  : 'Completed and cancelled bookings appear here.',
+                                  ? tr('Book a service from the Home tab.')
+                                  : tr('Completed and cancelled bookings appear here.'),
                             ),
                           ),
                         ],
